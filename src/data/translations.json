@@ -1,6 +1,8 @@
 {
   "ru": {
     "Produzione": "Производство",
+    "Posizione in Produzione": "Позиция в разделе «Производство»",
+    "Non in evidenza": "Не в подборке",
     "In evidenza — prima": "В подборке — первая",
     "In evidenza — seconda": "В подборке — вторая",
     "In evidenza — terza": "В подборке — третья",
@@ -903,6 +905,8 @@
   },
   "en": {
     "Produzione": "Production",
+    "Posizione in Produzione": "Production position",
+    "Non in evidenza": "Not featured",
     "In evidenza — prima": "Featured — First",
     "In evidenza — seconda": "Featured — Second",
     "In evidenza — terza": "Featured — Third",
@@ -1805,6 +1809,8 @@
   },
   "uk": {
     "Produzione": "Виробництво",
+    "Posizione in Produzione": "Позиція в розділі «Виробництво»",
+    "Non in evidenza": "Не в добірці",
     "In evidenza — prima": "У добірці — перша",
     "In evidenza — seconda": "У добірці — друга",
     "In evidenza — terza": "У добірці — третя",
@@ -2707,6 +2713,8 @@
   },
   "de": {
     "Produzione": "Produktion",
+    "Posizione in Produzione": "Position unter Produktion",
+    "Non in evidenza": "Nicht hervorgehoben",
     "In evidenza — prima": "Hervorgehoben — Erste",
     "In evidenza — seconda": "Hervorgehoben — Zweite",
     "In evidenza — terza": "Hervorgehoben — Dritte",
@@ -3609,6 +3617,8 @@
   },
   "pl": {
     "Produzione": "Produkcja",
+    "Posizione in Produzione": "Pozycja w sekcji Produkcja",
+    "Non in evidenza": "Bez wyróżnienia",
     "In evidenza — prima": "Wyróżniona — Pierwsza",
     "In evidenza — seconda": "Wyróżniona — Druga",
     "In evidenza — terza": "Wyróżniona — Trzecia",
