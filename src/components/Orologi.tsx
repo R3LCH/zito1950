@@ -9,7 +9,7 @@ import { useShop } from '../lib/shop'
 import { EMPTY_FILTERS, availabilityOf, compareModels, facetIndex, matches, type FilterGender, type FilterState } from '../lib/catalogFilters'
 import { setCatalogLine } from '../lib/catalogLine'
 import { clearProductUrl, setProductUrl } from '../lib/productLinks'
-import { collectionHash, PRODUCTION_IDS } from '../data/collections'
+import { collectionHash } from '../data/collections'
 
 const LIMITED_HASH = '#edizioni-limitate'
 /** The navigation's "Orologi uomo" / "Orologi donna" links open the catalogue with one line picked. */
@@ -27,6 +27,10 @@ export default function Orologi() {
   }, [catalogOpen, filters.gender])
   useEffect(() => () => setCatalogLine(null), [])
   const { catalog: source, localizedCatalog: catalog, error, viewing, setViewing } = useShop()
+  const collectionForHash = useCallback((hash: string) =>
+    source.collections.find(({ id }) => collectionHash(id) === hash), [source.collections])
+  const collectionAnchor = useCallback((hash: string) =>
+    collectionForHash(hash) ? 'catalogo-title' : undefined, [collectionForHash])
   // Facets read the Italian source text; localized specs would miss the keywords.
   const facetsFor = useMemo(() => facetIndex(source.models), [source.models])
 
@@ -51,18 +55,18 @@ export default function Orologi() {
       if (gender) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, gender: [gender] }))
       else if (location.hash === LIMITED_HASH) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, limited: true }))
       else {
-        const collection = PRODUCTION_IDS.find((id) => collectionHash(id) === location.hash)
-        if (collection) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, collections: [collection] }))
+        const collection = collectionForHash(location.hash)
+        if (collection) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, collections: [collection.id] }))
       }
     }
     sync()
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
-  }, [])
+  }, [collectionForHash])
 
   const update = (next: FilterState) => {
     setFilters(next)
-    if (PRODUCTION_IDS.some((id) => collectionHash(id) === location.hash && (next.collections.length !== 1 || next.collections[0] !== id)))
+    if (collectionForHash(location.hash) && (next.collections.length !== 1 || collectionHash(next.collections[0]) !== location.hash))
       history.replaceState(history.state, '', location.pathname + location.search)
     // Keep the URL in step without scrolling; clearing it lets the hero link re-apply the filter later.
     if (next.limited !== filters.limited)
@@ -110,6 +114,7 @@ export default function Orologi() {
     <>
       <Panel
         id="orologi"
+        anchorAlias={collectionAnchor}
         eyebrow={orologi.eyebrow}
         title={orologi.title}
         intro={<p>{orologi.intro}</p>}
@@ -131,8 +136,7 @@ export default function Orologi() {
             so Panel opens the body first; the filters above then show the active line. */}
         <span id="orologi-uomo" className="absolute" aria-hidden="true" />
         <span id="orologi-donna" className="absolute" aria-hidden="true" />
-        {PRODUCTION_IDS.map((id) => <span key={id} id={collectionHash(id).slice(1)} className="block h-0 scroll-mt-[calc(var(--header-h)+1rem)]" aria-hidden="true" />)}
-        <h3 id="catalogo-title" className="text-h3">
+        <h3 id="catalogo-title" className="scroll-mt-[calc(var(--header-h)+1rem)] text-h3">
           {orologi.catalog.title}
         </h3>
         <div id="edizioni-limitate" className="mt-6 scroll-mt-[calc(var(--header-h)+1rem)]">

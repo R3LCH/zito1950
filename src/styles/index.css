@@ -144,6 +144,15 @@
   @media (prefers-reduced-motion: reduce) {
     .btn-motion, .btn-motion:hover, .btn-motion:active { transform: none; }
   }
+  .production-tile:active span { text-decoration: underline; }
+  @media (prefers-reduced-motion: no-preference) {
+    .production-tile { scale: 1; transition: scale 200ms var(--ease-out-quint); }
+    .production-tile img { scale: 1; transition: scale 300ms var(--ease-out-quint); }
+    @media (hover: hover) and (pointer: fine) {
+      .production-tile:hover img { scale: 1.02; }
+    }
+    .production-tile:active { scale: 0.97; transition-duration: 120ms; }
+  }
   /* Header navigation pill: hairline at rest; the current section and hover get a bolder ink outline (inset shadow, no layout shift); small press. */
   .nav-pill {
     display: inline-flex;

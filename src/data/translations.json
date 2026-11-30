@@ -1,6 +1,10 @@
 {
   "ru": {
     "Produzione": "Производство",
+    "In evidenza — prima": "В подборке — первая",
+    "In evidenza — seconda": "В подборке — вторая",
+    "In evidenza — terza": "В подборке — третья",
+    "Solo le tre collezioni in evidenza appaiono in Produzione. Le altre restano nei filtri del catalogo.": "В разделе «Производство» отображаются только три выбранные коллекции. Остальные доступны в фильтрах каталога.",
     "Collezioni": "Коллекции",
     "Collezione": "Коллекция",
     "Nessuna collezione": "Без коллекции",
@@ -899,6 +903,10 @@
   },
   "en": {
     "Produzione": "Production",
+    "In evidenza — prima": "Featured — First",
+    "In evidenza — seconda": "Featured — Second",
+    "In evidenza — terza": "Featured — Third",
+    "Solo le tre collezioni in evidenza appaiono in Produzione. Le altre restano nei filtri del catalogo.": "Only the three featured collections appear in Production. The rest remain in the catalogue filters.",
     "Collezioni": "Collections",
     "Collezione": "Collection",
     "Nessuna collezione": "No collection",
@@ -1797,6 +1805,10 @@
   },
   "uk": {
     "Produzione": "Виробництво",
+    "In evidenza — prima": "У добірці — перша",
+    "In evidenza — seconda": "У добірці — друга",
+    "In evidenza — terza": "У добірці — третя",
+    "Solo le tre collezioni in evidenza appaiono in Produzione. Le altre restano nei filtri del catalogo.": "У розділі «Виробництво» показано лише три вибрані колекції. Решта доступні у фільтрах каталогу.",
     "Collezioni": "Колекції",
     "Collezione": "Колекція",
     "Nessuna collezione": "Без колекції",
@@ -2695,6 +2707,10 @@
   },
   "de": {
     "Produzione": "Produktion",
+    "In evidenza — prima": "Hervorgehoben — Erste",
+    "In evidenza — seconda": "Hervorgehoben — Zweite",
+    "In evidenza — terza": "Hervorgehoben — Dritte",
+    "Solo le tre collezioni in evidenza appaiono in Produzione. Le altre restano nei filtri del catalogo.": "Nur die drei hervorgehobenen Kollektionen erscheinen unter Produktion. Die übrigen bleiben in den Katalogfiltern.",
     "Collezioni": "Kollektionen",
     "Collezione": "Kollektion",
     "Nessuna collezione": "Keine Kollektion",
@@ -3593,6 +3609,10 @@
   },
   "pl": {
     "Produzione": "Produkcja",
+    "In evidenza — prima": "Wyróżniona — Pierwsza",
+    "In evidenza — seconda": "Wyróżniona — Druga",
+    "In evidenza — terza": "Wyróżniona — Trzecia",
+    "Solo le tre collezioni in evidenza appaiono in Produzione. Le altre restano nei filtri del catalogo.": "W sekcji Produkcja widoczne są tylko trzy wyróżnione kolekcje. Pozostałe są dostępne w filtrach katalogu.",
     "Collezioni": "Kolekcje",
     "Collezione": "Kolekcja",
     "Nessuna collezione": "Bez kolekcji",

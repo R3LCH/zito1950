@@ -24,7 +24,7 @@ import { renderCustomerEmail, renderOwnerEmail } from '../src/lib/orderEmail.ts'
 import { createTranslator } from './translate.mjs'
 import { transcodeVideo } from './video.mjs'
 import { stillImages } from '../src/data/media.ts'
-import { DEFAULT_COLLECTIONS, PRODUCTION_IDS } from '../src/data/collections.ts'
+import { PRODUCTION_TILE_COUNT, withCollectionCovers } from '../src/data/collections.ts'
 import { EDITABLE_PATHS } from '../src/data/siteTexts.ts'
 import { createMailer } from './mail.mjs'
 
@@ -362,7 +362,7 @@ export function createApp(options = {}) {
     const body = JSON.parse(row.body)
     // Register the editorial slot for existing catalogues without rewriting saved data on startup.
     if (!body.siteImages.some((slot) => slot.src === perche.image.src)) body.siteImages.push(seedImageTranslations(perche.image))
-    return { videos: [], texts: {}, collections: DEFAULT_COLLECTIONS, ...body, revision: row.revision }
+    return { videos: [], texts: {}, ...body, collections: withCollectionCovers(body.collections), revision: row.revision }
   }
   const save = (body, revision) => {
     delete body.revision
@@ -540,10 +540,9 @@ export function createApp(options = {}) {
     res.json(save(body, revision(req)))
   })
   app.put('/api/admin/collections', admin, csrf, (req, res) => {
-    const collections = z.array(z.object({ id, name: text.min(1).max(60), image: image.optional() }).strict()).min(3).max(50).parse(req.body.collections)
+    const collections = z.array(z.object({ id, name: text.min(1).max(60), image: image.nullable().optional() }).strict()).min(PRODUCTION_TILE_COUNT).max(50).parse(req.body.collections)
     if (new Set(collections.map((c) => c.id)).size !== collections.length ||
-        new Set(collections.map((c) => c.name.normalize('NFKC').toLowerCase())).size !== collections.length ||
-        !PRODUCTION_IDS.every((key, index) => collections[index].id === key))
+        new Set(collections.map((c) => c.name.normalize('NFKC').toLowerCase())).size !== collections.length)
       fail(400, 'Collezioni duplicate o non valide.')
     const body = catalog()
     if (body.collections.some((previous) => !collections.some((c) => c.id === previous.id)))

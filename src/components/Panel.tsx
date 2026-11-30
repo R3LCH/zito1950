@@ -23,10 +23,12 @@ interface PanelProps {
   onOpen?: () => void
   /** Called with the body's open state whenever it opens or closes, however it was toggled. */
   onOpenChange?: (open: boolean) => void
+  /** Map a known deep link to an existing marker inside this panel. */
+  anchorAlias?: (hash: string) => string | undefined
 }
 
 /** Page section separated by a hairline; the optional body stays `hidden` until opened. */
-export default function Panel({ id, eyebrow, title, intro, preview, previewOnlyCollapsed = false, children, moreLabel, onOpen, onOpenChange }: PanelProps) {
+export default function Panel({ id, eyebrow, title, intro, preview, previewOnlyCollapsed = false, children, moreLabel, onOpen, onOpenChange, anchorAlias }: PanelProps) {
   const { site } = useContent()
   const ref = useReveal<HTMLElement>()
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -41,7 +43,11 @@ export default function Panel({ id, eyebrow, title, intro, preview, previewOnlyC
     if (!expandable) return
     const inBody = (hash: string | null) => {
       if (!hash || hash.length < 2) return null
-      const el = document.getElementById(decodeURIComponent(hash.slice(1)))
+      let id = anchorAlias?.(hash)
+      if (!id) {
+        try { id = decodeURIComponent(hash.slice(1)) } catch { return null }
+      }
+      const el = document.getElementById(id)
       return el && bodyRef.current?.contains(el) ? el : null
     }
     // Scroll once, after the opened body and any hash-driven filters have rendered.
@@ -53,6 +59,7 @@ export default function Panel({ id, eyebrow, title, intro, preview, previewOnlyC
     }
     // Capture phase runs before the browser's own hash navigation, which would race our scroll.
     const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       const link = (e.target as Element | null)?.closest?.('a[href^="#"]')
       const href = link?.getAttribute('href') ?? null
       const el = inBody(href)
@@ -74,7 +81,7 @@ export default function Panel({ id, eyebrow, title, intro, preview, previewOnlyC
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('hashchange', onHash)
     }
-  }, [expandable])
+  }, [expandable, anchorAlias])
 
   const buttonRef = useRef<HTMLButtonElement>(null)
   const toggle = () => {
