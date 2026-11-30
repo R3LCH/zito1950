@@ -6,6 +6,7 @@ import { ENGRAVING_MAX_CHARS } from '../data/types'
 import { localizeImage, localizeModel, localizePerfume, seedImageTranslations, seedModelTranslations, seedPerfumeTranslations } from '../data/localization'
 import { formatMoney, useLocale } from './i18n'
 import { availabilityOf } from './catalogFilters'
+import { DEFAULT_COLLECTIONS, type WatchCollection } from '../data/collections'
 
 export const STATIC_PREVIEW = import.meta.env.VITE_STATIC_PREVIEW === 'true'
 
@@ -13,6 +14,7 @@ export interface Catalog {
   revision: number
   models: Model[]
   perfumes: Profumo[]
+  collections: WatchCollection[]
   /** Model ids shown on the homepage before the catalog is expanded, owner order, max 4. */
   featured: string[]
   hero: Img
@@ -80,6 +82,7 @@ const seedPrice = (price: string) => Math.round(Number(price.replaceAll('.', '')
 const LIMITED_EDITIONS: Record<string, true> = { 'tutus-ab-uno': true, takimo: true, bauletto: true }
 const initial: Catalog = {
   revision: 0,
+  collections: DEFAULT_COLLECTIONS,
   models: models.map(model => seedModelTranslations({
     ...model,
     priceCents: seedPrice(model.price),

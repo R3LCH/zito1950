@@ -2,6 +2,7 @@ import Contatti from './components/Contatti'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import Hero from './components/Hero'
+import Produzione from './components/Produzione'
 import Officina from './components/Officina'
 import Orologi from './components/Orologi'
 import PercheZito from './components/PercheZito'
@@ -34,6 +35,7 @@ export default function App() {
         <Hero />
         {/* Collection precedes the family story, matching the three links below the hero. */}
         <div className="container-site mt-10 flex flex-col md:mt-14">
+          <Produzione />
           <SectionButtons />
           <Orologi />
           <Storia />

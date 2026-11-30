@@ -60,6 +60,8 @@ export interface Model {
   availability?: Availability
   /** Uomo, Donna or Unisex; seeded from the old site's Uomo/Donna menu. Default unisex. */
   gender?: Gender
+  /** Optional owner-assigned collection; independent of the watch line. */
+  collectionId?: string
   limitedEdition?: boolean
   /** A single piece: shows a gold "1 of 1" label; set in the admin panel. Sells one unit at a time; a paid sale sets availability to out-of-stock. */
   oneOfOne?: boolean

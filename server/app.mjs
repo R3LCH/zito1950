@@ -24,6 +24,7 @@ import { renderCustomerEmail, renderOwnerEmail } from '../src/lib/orderEmail.ts'
 import { createTranslator } from './translate.mjs'
 import { transcodeVideo } from './video.mjs'
 import { stillImages } from '../src/data/media.ts'
+import { DEFAULT_COLLECTIONS, PRODUCTION_IDS } from '../src/data/collections.ts'
 import { EDITABLE_PATHS } from '../src/data/siteTexts.ts'
 import { createMailer } from './mail.mjs'
 
@@ -90,6 +91,7 @@ const modelSchema = z.object({
   priceCents: cents,
   availability: z.enum(AVAILABILITIES),
   gender: z.enum(GENDERS).default('unisex'),
+  collectionId: id.optional(),
   limitedEdition: z.boolean().optional(),
   oneOfOne: z.boolean().optional(),
   piecesRemaining: z.number().int().min(0).max(9999).nullable().optional(),
@@ -360,7 +362,7 @@ export function createApp(options = {}) {
     const body = JSON.parse(row.body)
     // Register the editorial slot for existing catalogues without rewriting saved data on startup.
     if (!body.siteImages.some((slot) => slot.src === perche.image.src)) body.siteImages.push(seedImageTranslations(perche.image))
-    return { videos: [], texts: {}, ...body, revision: row.revision }
+    return { videos: [], texts: {}, collections: DEFAULT_COLLECTIONS, ...body, revision: row.revision }
   }
   const save = (body, revision) => {
     delete body.revision
@@ -511,6 +513,8 @@ export function createApp(options = {}) {
     if (product.quote && !product.quote.text && !product.quote.author) delete product.quote
     else if (product.quote) product.quote = cleanQuote(product.quote)
     const body = catalog()
+    if (product.collectionId && !body.collections.some((c) => c.id === product.collectionId))
+      fail(400, 'Collezione non valida.')
     // Similar picks: known, distinct, never the product itself; order is the owner's.
     const known = new Set(body.models.map((m) => m.id))
     const similar = [...new Set(product.similar ?? [])].filter((s) => s !== product.id && known.has(s))
@@ -535,6 +539,20 @@ export function createApp(options = {}) {
     body.featured = (body.featured ?? []).filter((f) => f !== req.params.id)
     res.json(save(body, revision(req)))
   })
+  app.put('/api/admin/collections', admin, csrf, (req, res) => {
+    const collections = z.array(z.object({ id, name: text.min(1).max(60), image: image.optional() }).strict()).min(3).max(50).parse(req.body.collections)
+    if (new Set(collections.map((c) => c.id)).size !== collections.length ||
+        new Set(collections.map((c) => c.name.normalize('NFKC').toLowerCase())).size !== collections.length ||
+        !PRODUCTION_IDS.every((key, index) => collections[index].id === key))
+      fail(400, 'Collezioni duplicate o non valide.')
+    const body = catalog()
+    if (body.collections.some((previous) => !collections.some((c) => c.id === previous.id)))
+      fail(400, 'Non è possibile rimuovere una collezione.')
+    collections.forEach((c) => { if (c.image) validImage(c.image) })
+    body.collections = collections
+    res.json(save(body, revision(req)))
+  })
+
   app.put('/api/admin/featured', admin, csrf, (req, res) => {
     const ids = z.array(id).max(50).parse(req.body.ids)
     const body = catalog()
@@ -671,6 +689,7 @@ export function createApp(options = {}) {
     const body = catalog()
     const references = [
       body.hero,
+      ...body.collections.flatMap((c) => c.image ? [c.image] : []),
       ...Object.values(body.imageOverrides),
       ...body.perfumes.flatMap((p) => p.images),
       ...body.models.flatMap((m) => [...m.images, ...(m.variants ?? []).flatMap((v) => v.images)]),

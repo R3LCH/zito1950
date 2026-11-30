@@ -9,6 +9,8 @@ import { LOCALES, LANGUAGE_NAMES, LANGUAGE_TAGS, missingTranslationFields, type 
 import { AutoTranslateHint, Field, isBlank, useAutoTranslate, type TextValue, type Translate, type TranslatableField } from '../lib/autoTranslate'
 import { isVideo, posterOf, stillImages } from '../data/media'
 import SiteTextsEditor from './SiteTextsEditor'
+import CollectionsEditor from './CollectionsEditor'
+import type { WatchCollection } from '../data/collections'
 
 // The translate route returns the source's shape, so a list field always receives a list and a line a string.
 const textPatch = (key: keyof TextTranslation, value: TextValue): TextTranslation => ({ [key]: value })
@@ -465,6 +467,7 @@ function PriceInput({
 function ProductEditor({
   model,
   models,
+  collections,
   library,
   busy,
   onSave,
@@ -475,6 +478,7 @@ function ProductEditor({
   model: Model
   /** Whole catalog, hidden included, for the similar-models picker. */
   models: Model[]
+  collections: WatchCollection[]
   library: Img[]
   busy: boolean
   onSave: (model: Model) => void
@@ -539,6 +543,15 @@ function ProductEditor({
           </label>
         </div>
         <GenderTiles value={draft.gender ?? 'unisex'} onChange={(gender) => setDraft(d => ({ ...d, gender }))} />
+        <label className="shop-label">{t('Collezione')}
+          <select className="shop-input" value={draft.collectionId ?? ''} onChange={(event) => {
+            const collectionId = event.target.value || undefined
+            setDraft((d) => ({ ...d, collectionId }))
+          }}>
+            <option value="">{t('Nessuna collezione')}</option>
+            {collections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <AvailabilityTiles values={AVAILABILITIES} value={draft.availability ?? 'no-buy'} onChange={(availability: Availability) => setDraft(d => ({ ...d, availability }))} />
           <fieldset className="min-w-0 space-y-4">
@@ -1189,7 +1202,7 @@ export default function Admin() {
   const [newProduct, setNewProduct] = useState<Model | null>(null)
   const [selectedPerfume, setSelectedPerfume] = useState<string | null>(null)
   const [newPerfume, setNewPerfume] = useState<Profumo | null>(null)
-  const [tab, setTab] = useState<'products' | 'perfume' | 'photos' | 'texts' | 'orders' | 'email'>('products')
+  const [tab, setTab] = useState<'products' | 'collections' | 'perfume' | 'photos' | 'texts' | 'orders' | 'email'>('products')
   const [orders, setOrders] = useState<Order[]>([])
   // Defaults until the server copy loads; the static preview keeps them, so its preview still renders.
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplates>(DEFAULT_EMAIL_TEMPLATES)
@@ -1410,6 +1423,7 @@ export default function Admin() {
             {(
               [
                 ['products', t('Prodotti')],
+                ['collections', t('Collezioni')],
                 ['perfume', t('Profumi')],
                 ['photos', t('Fotografie')],
                 ['texts', t('Testi del sito')],
@@ -1608,6 +1622,7 @@ export default function Admin() {
                     key={`${model.id}-${editorRevision}`}
                     model={model}
                     models={catalog.models}
+                    collections={catalog.collections}
                     library={library}
                     busy={busy}
                     onUpload={uploadPhotos}
@@ -1918,6 +1933,18 @@ export default function Admin() {
               </section>
             </div>
           )}
+          {tab === 'collections' && (
+            <CollectionsEditor
+              key={editorRevision}
+              collections={catalog.collections}
+              busy={busy}
+              onUpload={uploadPhotos}
+              onSave={(collections) => void perform(async () => {
+                setCatalog(await api<Catalog>('/admin/collections', 'PUT', { collections, revision: catalog.revision }))
+              }, 'Collezioni salvate.')}
+            />
+          )}
+
           {tab === 'texts' && (
             <SiteTextsEditor
               key={editorRevision}

@@ -9,6 +9,7 @@ import { useShop } from '../lib/shop'
 import { EMPTY_FILTERS, availabilityOf, compareModels, facetIndex, matches, type FilterGender, type FilterState } from '../lib/catalogFilters'
 import { setCatalogLine } from '../lib/catalogLine'
 import { clearProductUrl, setProductUrl } from '../lib/productLinks'
+import { collectionHash, PRODUCTION_IDS } from '../data/collections'
 
 const LIMITED_HASH = '#edizioni-limitate'
 /** The navigation's "Orologi uomo" / "Orologi donna" links open the catalogue with one line picked. */
@@ -49,6 +50,10 @@ export default function Orologi() {
       const gender = GENDER_HASHES[location.hash]
       if (gender) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, gender: [gender] }))
       else if (location.hash === LIMITED_HASH) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, limited: true }))
+      else {
+        const collection = PRODUCTION_IDS.find((id) => collectionHash(id) === location.hash)
+        if (collection) setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort, collections: [collection] }))
+      }
     }
     sync()
     window.addEventListener('hashchange', sync)
@@ -57,6 +62,8 @@ export default function Orologi() {
 
   const update = (next: FilterState) => {
     setFilters(next)
+    if (PRODUCTION_IDS.some((id) => collectionHash(id) === location.hash && (next.collections.length !== 1 || next.collections[0] !== id)))
+      history.replaceState(history.state, '', location.pathname + location.search)
     // Keep the URL in step without scrolling; clearing it lets the hero link re-apply the filter later.
     if (next.limited !== filters.limited)
       history.replaceState(history.state, '', next.limited ? LIMITED_HASH : location.pathname + location.search)
@@ -124,11 +131,12 @@ export default function Orologi() {
             so Panel opens the body first; the filters above then show the active line. */}
         <span id="orologi-uomo" className="absolute" aria-hidden="true" />
         <span id="orologi-donna" className="absolute" aria-hidden="true" />
+        {PRODUCTION_IDS.map((id) => <span key={id} id={collectionHash(id).slice(1)} className="block h-0 scroll-mt-[calc(var(--header-h)+1rem)]" aria-hidden="true" />)}
         <h3 id="catalogo-title" className="text-h3">
           {orologi.catalog.title}
         </h3>
         <div id="edizioni-limitate" className="mt-6 scroll-mt-[calc(var(--header-h)+1rem)]">
-          <CatalogFilters models={models} facetsFor={facetsFor} filters={filters} onChange={update} resultCount={shown.length} />
+          <CatalogFilters models={models} collections={catalog.collections} facetsFor={facetsFor} filters={filters} onChange={update} resultCount={shown.length} />
         </div>
         {error && <p role="status" className="mt-6 text-small">{t(error)}</p>}
         {shown.length === 0 && models.length > 0 ? (

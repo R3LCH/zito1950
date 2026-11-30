@@ -8,6 +8,7 @@ export const site: Site = {
   nav: [
     { href: '#orologi-uomo', label: 'Orologi uomo' },
     { href: '#orologi-donna', label: 'Orologi donna' },
+    { href: '#produzione', label: 'Produzione' },
   ],
   // The three links under the hero, as in the client's layout.
   sections: [

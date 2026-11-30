@@ -97,6 +97,7 @@ export interface FilterState {
   /** Free-text name search; not a filter, so not counted by `activeCount`. */
   query: string
   gender: FilterGender[]
+  collections: string[]
   isNew: boolean
   limited: boolean
   engravable: boolean
@@ -111,6 +112,7 @@ export const EMPTY_FILTERS: FilterState = {
   sort: 'featured',
   query: '',
   gender: [],
+  collections: [],
   isNew: false,
   limited: false,
   engravable: false,
@@ -124,6 +126,7 @@ export const EMPTY_FILTERS: FilterState = {
 /** Number of active filters (sort and name search excluded). */
 export const activeCount = (f: FilterState) =>
   f.gender.length +
+  f.collections.length +
   Number(f.isNew) +
   Number(f.limited) +
   Number(f.engravable) +
@@ -150,6 +153,7 @@ export function matches(model: Model, facets: Facets, f: FilterState): boolean {
   const query = searchKey(f.query)
   return (
     (f.gender.length === 0 || gender === 'unisex' || (f.gender as Gender[]).includes(gender)) &&
+    (f.collections.length === 0 || (model.collectionId !== undefined && f.collections.includes(model.collectionId))) &&
     (!f.isNew || !!model.isNew) &&
     (!f.limited || !!model.limitedEdition) &&
     (!f.engravable || model.engravable === true) &&

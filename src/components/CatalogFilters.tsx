@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Model } from '../data/types'
+import type { WatchCollection } from '../data/collections'
 import { LANGUAGE_TAGS } from '../data/localization'
 import { t, useLocale } from '../lib/i18n'
 import {
@@ -18,7 +19,7 @@ import {
   type SortKey,
 } from '../lib/catalogFilters'
 
-type ListKey = 'gender' | 'availability' | 'movement' | 'features' | 'material' | 'price'
+type ListKey = 'gender' | 'collections' | 'availability' | 'movement' | 'features' | 'material' | 'price'
 type FlagKey = 'isNew' | 'limited' | 'engravable'
 type Group = { key: ListKey; legend: string; options: readonly string[] }
 
@@ -64,6 +65,7 @@ const inputClass = 'h-5 w-5 shrink-0 cursor-pointer rounded-none accent-ink disa
 interface Props {
   /** Public models, the base every count is computed from. */
   models: Model[]
+  collections: WatchCollection[]
   facetsFor: (model: Model) => Facets
   filters: FilterState
   onChange: (filters: FilterState) => void
@@ -71,7 +73,7 @@ interface Props {
 }
 
 /** Name search, "Filtri e ordinamento" button, active-filter chips and the side sheet holding every option. */
-export default function CatalogFilters({ models, facetsFor, filters, onChange, resultCount }: Props) {
+export default function CatalogFilters({ models, collections, facetsFor, filters, onChange, resultCount }: Props) {
   const { locale } = useLocale()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
@@ -96,6 +98,7 @@ export default function CatalogFilters({ models, facetsFor, filters, onChange, r
 
   const money = new Intl.NumberFormat(LANGUAGE_TAGS[locale], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
   const labelOf = (key: ListKey, value: string) => {
+    if (key === 'collections') return collections.find((item) => item.id === value)?.name ?? value
     if (key !== 'price') return t(OPTION_LABELS[value])
     const band = PRICE_BANDS.find((b) => b.id === value)!
     if (band.min === 0) return t('Fino a {price}', { price: money.format(band.max / 100) })
@@ -114,6 +117,7 @@ export default function CatalogFilters({ models, facetsFor, filters, onChange, r
 
   const chips = [
     ...filters.gender.map((value) => ({ id: `gender-${value}`, label: labelOf('gender', value), remove: () => toggle('gender', value) })),
+    ...filters.collections.map((value) => ({ id: `collection-${value}`, label: labelOf('collections', value), remove: () => toggle('collections', value) })),
     ...(['isNew', 'limited', 'engravable'] as const).filter((k) => filters[k]).map((k) => ({ id: k, label: t(FLAG_LABELS[k]), remove: () => onChange({ ...filters, [k]: false }) })),
     ...GROUPS.flatMap(({ key }) =>
       (filters[key] as string[]).map((value) => ({ id: `${key}-${value}`, label: labelOf(key, value), remove: () => toggle(key, value) })),
@@ -142,7 +146,7 @@ export default function CatalogFilters({ models, facetsFor, filters, onChange, r
 
   const groupFieldset = ({ key, legend, options }: Group) => {
     const selected = filters[key] as string[]
-    const visible = options.filter((v) => selected.includes(v) || count({ [key]: [v] }, EMPTY_FILTERS) > 0)
+    const visible = key === 'collections' ? options : options.filter((v) => selected.includes(v) || count({ [key]: [v] }, EMPTY_FILTERS) > 0)
     if (visible.length === 0) return null
     return (
       <fieldset key={key}>
@@ -282,6 +286,7 @@ export default function CatalogFilters({ models, facetsFor, filters, onChange, r
             </div>
             <div className="flex-1 space-y-8 overflow-y-auto overscroll-contain px-6 py-6">
               {groupFieldset(GENDER_GROUP)}
+              {groupFieldset({ key: 'collections', legend: 'Collezioni', options: collections.map((item) => item.id) })}
               <fieldset>
                 <legend className={legendClass}>{t('Ordina per')}</legend>
                 {SORTS.map((sort) => (
