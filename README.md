@@ -243,3 +243,7 @@ The script pulls `main`, rebuilds the image, restarts the container and waits fo
 - Made the three Production positions owner-editable without coupling them to watch assignments. Classic, Heritage and Manifattura now use independent crops under `img/produzione` (watch close-up, 1955 workshop and current watchmaker); replacing a cover never changes the source gallery or editorial photo. Owner covers and explicit logo resets override the bundled photos.
 - Moved featured position controls onto the collection rows so admins can tag the collection they are editing, including a new one, without changing its cover or catalogue identity.
 - Enlarged the Production covers on phones with narrower side margins and square crops; all three still fit on one row.
+
+## Change record — 2026-12-01
+
+- Updated the Italian cart to say shipping is free and tracked; other translations and checkout behavior are unchanged.

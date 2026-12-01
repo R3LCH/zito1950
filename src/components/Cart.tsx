@@ -801,7 +801,7 @@ export default function Cart() {
               <strong className="text-xl font-semibold tabular-nums">{euro(total)}</strong>
             </div>
             <p className="mt-3 text-right text-small text-muted">
-              {t("Prezzi in EUR. Nessun costo di spedizione aggiunto. Indirizzo di consegna selezionato su PayPal.")}
+              {t("Prezzi in EUR. Spedizione gratuita e tracciata. Indirizzo di consegna selezionato su PayPal.")}
             </p>
           </>
         )}
