@@ -4,7 +4,7 @@ import { t } from '../lib/i18n'
 import { useShop } from '../lib/shop'
 
 export default function Produzione() {
-  const { collections } = useShop().catalog
+  const { collections } = useShop().localizedCatalog
   return (
     <section id="produzione" aria-labelledby="produzione-title" className="mb-6 scroll-mt-[calc(var(--header-h)+1rem)] md:mb-8">
       <h2 id="produzione-title" className="mb-5 flex items-center gap-3 text-center font-serif text-lg uppercase tracking-[.12em] before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line sm:text-h3 md:mb-8 md:gap-6">

@@ -251,3 +251,4 @@ The script pulls `main`, rebuilds the image, restarts the container and waits fo
 
 - Simplified the homepage: removed the hero CTA and shortcut row, kept the editorial sections, and renamed the collection heading. The mobile menu points directly to both watch lines and the three original collection IDs. Updated the footer labels and linked the rating to Google’s review form.
 - Added purchase buttons alongside the prices in watch details and perfume cards without removing the lower actions. Variants now have their own stock and edition flags; existing shared model limits still apply and exact counts remain private.
+- Added the shared **Traduci** button to **Admin → Collezioni**. Use **Lingua dei contenuti** to review or edit names before saving; collection tiles and filters fall back to Italian when a translation is blank.

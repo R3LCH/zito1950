@@ -53,7 +53,11 @@ test('collection edits and assignments persist and drive combined filters', asyn
   const { result: upgraded } = await request('/catalog')
   assert.deepEqual(upgraded.collections.map(c => c.image.src), [ownerCover.src, ...defaultPaths.slice(1)])
   assert.equal(upgraded.collections[0].name, 'Classic Studio')
-  const collections = [...upgraded.collections, { id: 'atelier', name: 'Atelier' }]
+  const collections = [
+    { ...upgraded.collections[0], nameTranslations: { en: 'Classic Studio Collection', de: 'Klassikstudio' } },
+    ...upgraded.collections.slice(1),
+    { id: 'atelier', name: 'Atelier' },
+  ]
   const save = { collections, revision: original.revision }
   assert.equal((await request('/admin/collections', 'PUT', save)).status, 401)
   await request('/session')
@@ -86,6 +90,7 @@ test('collection edits and assignments persist and drive combined filters', asyn
     '#collezione-heritage', '#collezione-atelier', '#collezione-manifattura',
   ])
   assert.deepEqual(after.collections.find(c => c.id === 'classic').image, ownerCover)
+  assert.equal(after.collections.find(c => c.id === 'classic').nameTranslations.en, 'Classic Studio Collection')
   assert.equal(after.collections.find(c => c.id === 'manifattura').image, null)
   assert.deepEqual(after.hero, published.hero)
   assert.deepEqual(after.siteImages, published.siteImages)

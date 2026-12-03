@@ -1,8 +1,10 @@
 import type { Img } from './types.ts'
+import type { Locale, TranslationLocale } from './localization.ts'
 
 export interface WatchCollection {
   id: string
   name: string
+  nameTranslations?: Partial<Record<TranslationLocale, string>>
   /** Omitted in legacy catalogues; null explicitly uses the logo. */
   image?: Img | null
 }
@@ -29,3 +31,7 @@ export function withCollectionCovers(collections: WatchCollection[] = DEFAULT_CO
   })
 }
 export const collectionHash = (id: string) => `#collezione-${id}`
+
+export function collectionName(collection: WatchCollection, locale: Locale): string {
+  return (locale !== 'it' && collection.nameTranslations?.[locale]?.trim()) || collection.name
+}

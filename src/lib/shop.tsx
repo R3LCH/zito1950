@@ -6,7 +6,7 @@ import { ENGRAVING_MAX_CHARS } from '../data/types'
 import { localizeImage, localizeModel, localizePerfume, seedImageTranslations, seedModelTranslations, seedPerfumeTranslations } from '../data/localization'
 import { formatMoney, useLocale } from './i18n'
 import { availabilityOf } from './catalogFilters'
-import { DEFAULT_COLLECTIONS, withCollectionCovers, type WatchCollection } from '../data/collections'
+import { collectionName, DEFAULT_COLLECTIONS, withCollectionCovers, type WatchCollection } from '../data/collections'
 
 export const STATIC_PREVIEW = import.meta.env.VITE_STATIC_PREVIEW === 'true'
 
@@ -170,6 +170,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('')
   const localizedCatalog = useMemo<Catalog>(() => ({
     ...catalog,
+    collections: locale === 'it' ? catalog.collections : catalog.collections.map(collection => ({ ...collection, name: collectionName(collection, locale) })),
     hero: localizeImage(catalog.hero, locale),
     models: catalog.models.map(model => {
       const localized = localizeModel(model, locale)

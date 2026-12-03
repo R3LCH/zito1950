@@ -547,7 +547,12 @@ export function createApp(options = {}) {
     res.json(save(body, revision(req)))
   })
   app.put('/api/admin/collections', admin, csrf, (req, res) => {
-    const collections = z.array(z.object({ id, name: text.min(1).max(60), image: image.nullable().optional() }).strict()).min(PRODUCTION_TILE_COUNT).max(50).parse(req.body.collections)
+    const collections = z.array(z.object({
+      id,
+      name: text.min(1).max(60),
+      nameTranslations: z.partialRecord(z.enum(TRANSLATION_LOCALES), text.max(60)).optional(),
+      image: image.nullable().optional(),
+    }).strict()).min(PRODUCTION_TILE_COUNT).max(50).parse(req.body.collections)
     if (new Set(collections.map((c) => c.id)).size !== collections.length ||
         new Set(collections.map((c) => c.name.normalize('NFKC').toLowerCase())).size !== collections.length)
       fail(400, 'Collezioni duplicate o non valide.')
