@@ -3,7 +3,7 @@ import Picture from './Picture'
 import { Arrows, Swatches, resolveView, useSwipe } from './Gallery'
 import { contatti, orologi } from '../data/content'
 import { t, useContent, useLocale } from '../lib/i18n'
-import type { Model } from '../data/types'
+import type { Model, Variant } from '../data/types'
 import { isVideo, posterOf } from '../data/media'
 import { availabilityOf } from '../lib/catalogFilters'
 import { BuyButton } from './Cart'
@@ -19,10 +19,10 @@ export function infoHref(model: Model, codes: string[] = model.codes): string {
 export const priceClass = 'font-sans text-base font-medium tabular-nums'
 
 /** Out-of-stock watches stay listed, with a quieter price; store-only watches keep theirs. */
-export const priceTone = (model: Model) => (availabilityOf(model) === 'out-of-stock' ? 'text-muted' : 'text-ink')
+export const priceTone = (model: Model, variant?: Variant) => (availabilityOf(model, variant) === 'out-of-stock' ? 'text-muted' : 'text-ink')
 
-export function statusLabel(model: Model): string | null {
-  const availability = availabilityOf(model)
+export function statusLabel(model: Model, variant?: Variant): string | null {
+  const availability = availabilityOf(model, variant)
   return availability === 'out-of-stock' ? t('Esaurito') : availability === 'store-only' ? t('Solo in negozio') : null
 }
 
@@ -37,24 +37,26 @@ export const statusTag = `${tag} ${plain} ${sized}`
 const overlaySized = 'px-1.5 py-[3px] text-[0.5625rem] tracking-[0.1em]'
 
 /** One-of-one, new, limited-edition and status labels; the caller picks the direction (column on cards, row in the dialog). */
-export function Tags({ model, overlay = false, className = '' }: { model: Model; overlay?: boolean; className?: string }) {
-  const status = statusLabel(model)
-  if (!model.oneOfOne && !model.isNew && !model.limitedEdition && !status) return null
+export function Tags({ model, variant, overlay = false, className = '' }: { model: Model; variant?: Variant; overlay?: boolean; className?: string }) {
+  const status = statusLabel(model, variant)
+  const oneOfOne = model.oneOfOne || variant?.oneOfOne
+  const limited = model.limitedEdition || variant?.limitedEdition
+  if (!oneOfOne && !model.isNew && !limited && !status) return null
   const size = overlay ? overlaySized : sized
   const label = `${tag} ${plain} ${size}`
   return (
     <span className={`flex items-start gap-1 ${className}`}>
-      {model.oneOfOne && <span className={`${tag} ${gold} ${size}`}>1 of 1</span>}
+      {oneOfOne && <span className={`${tag} ${gold} ${size}`}>1 of 1</span>}
       {model.isNew && <span className={label}>{t('Nuovo')}</span>}
-      {model.limitedEdition && <span className={label}>{t('Edizione limitata')}</span>}
+      {limited && <span className={label}>{t('Edizione limitata')}</span>}
       {status && <span className={label}>{status}</span>}
     </span>
   )
 }
 
 /** «Only piece available» on a 1 of 1 watch until it sells; the remaining-pieces count is shown only in the admin. */
-export function OnlyPieceNote({ model, className = '' }: { model: Model; className?: string }) {
-  if (!model.oneOfOne || availabilityOf(model) === 'out-of-stock') return null
+export function OnlyPieceNote({ model, variant, className = '' }: { model: Model; variant?: Variant; className?: string }) {
+  if (!(model.oneOfOne || variant?.oneOfOne) || availabilityOf(model, variant) === 'out-of-stock') return null
   return (
     <p className={`border-l-2 border-ink pl-2 font-sans text-xs font-medium uppercase leading-snug tracking-[0.12em] text-ink ${className}`}>
       {t('Unico pezzo disponibile')}
@@ -109,7 +111,7 @@ export default function ModelCard({ model, onOpen }: Props) {
           label={model.name}
           className="[@media(hover:hover)_and_(pointer:fine)]:opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
         />
-        <Tags model={model} overlay className="pointer-events-none absolute left-1.5 top-1.5 max-w-[calc(100%-0.75rem)] flex-col" />
+        <Tags model={model} variant={view.current} overlay className="pointer-events-none absolute left-1.5 top-1.5 max-w-[calc(100%-0.75rem)] flex-col" />
       </div>
       <div className="flex flex-1 flex-col border-b border-line pt-4 pb-4">
         <h3 id={titleId} className="font-serif text-lg leading-snug lg:text-xl">
@@ -120,11 +122,11 @@ export default function ModelCard({ model, onOpen }: Props) {
           {view.codes.join(' · ')}
           {view.current && <span className="text-ink-2"> · {view.current.label}</span>}
         </p>
-        <p className={`mt-1 ${priceClass} ${priceTone(model)}`}>
+        <p className={`mt-1 ${priceClass} ${priceTone(model, view.current)}`}>
           <span className="sr-only">{site.labels.price}: </span>
           {view.price}
         </p>
-        <OnlyPieceNote model={model} className="mt-2" />
+        <OnlyPieceNote model={model} variant={view.current} className="mt-2" />
         <div className="-ml-3 mt-1">
           <Swatches
             model={model}

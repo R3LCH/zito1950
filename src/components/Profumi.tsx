@@ -68,9 +68,10 @@ function PerfumeCard({ profumo }: { profumo: Profumo }) {
               </div>
             )}
             {profumo.price && (
-              <div className="flex items-baseline gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <dt className="text-small text-muted">{site.labels.price}</dt>
                 <dd className={`font-sans text-[1.25rem] font-medium tabular-nums ${availability === 'out-of-stock' ? 'text-muted' : 'text-ink'}`}>{profumo.price}</dd>
+                {canBuy && <dd><button type="button" className="btn btn-motion px-4" onClick={() => addPerfume(profumo)}>{t('Acquista')}</button></dd>}
               </div>
             )}
           </dl>

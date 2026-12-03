@@ -39,10 +39,6 @@ export default function Hero() {
           <span aria-hidden="true" className="mt-6 block h-px w-10 bg-ink" />
           <p className="mt-6 font-serif text-h3 text-ink">{site.hero.lead}</p>
           <p className="mt-4 max-w-[44ch] text-ink-2">{site.hero.text}</p>
-          <a href="#orologi" className="btn mt-8 w-full gap-3 rounded-full bg-ink text-bg hover:bg-transparent hover:text-ink sm:w-auto">
-            {site.cta.collection}
-            <span aria-hidden="true">→</span>
-          </a>
         </div>
       </div>
     </section>

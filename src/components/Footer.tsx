@@ -30,8 +30,8 @@ export default function Footer() {
   const columns = [
     [
       { href: '#storia', label: t('La nostra storia') },
-      { href: '#officina', label: t('Il laboratorio') },
-      { href: '#territorio', label: t('La Calabria') },
+      { href: '#officina', label: t('Assistenza') },
+      { href: '#territorio', label: t('Scopri il territorio') },
       { href: '#profumi', label: t('I profumi') },
     ],
     [

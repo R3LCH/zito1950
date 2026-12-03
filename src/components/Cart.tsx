@@ -66,20 +66,26 @@ export function BuyButton({
   modelId,
   variant = 0,
   beforeOpen,
+  besidePrice = false,
 }: {
   modelId: string
   variant?: number
   beforeOpen?: () => void
+  besidePrice?: boolean
 }) {
   const { catalog, add, error } = useShop()
   const model = catalog.models.find((m) => m.id === modelId)
   if (!model) return null
+  const selected = model.variants?.[variant]
+  if (model.variants?.length && !selected) return null
+  const availability = availabilityOf(model, selected)
+  const className = `btn btn-motion ${besidePrice ? 'px-4' : 'mt-3 w-full'}`
   // Store-only watches are sold in person: the purchase slot leads to the contact section instead.
-  if (availabilityOf(model) === 'store-only')
+  if (availability === 'store-only' && !besidePrice)
     return (
       <a
         href="#contatti"
-        className="btn btn-motion mt-3 w-full"
+        className={className}
         onClick={(e) => {
           if (!beforeOpen) return
           // Inside the product dialog: close it first, then jump once the page is scrollable again.
@@ -94,10 +100,10 @@ export function BuyButton({
         {t('Contatti')}
       </a>
     )
-  if (availabilityOf(model) !== 'buy' || error) return null
+  if (availability !== 'buy' || error) return null
   return (
     <button type="button"
-    className="btn btn-motion mt-3 w-full"
+    className={className}
     onClick={() => {
       beforeOpen?.()
       add(model, variant)
@@ -438,7 +444,7 @@ export default function Cart() {
     }
     const model = catalog.models.find((m) => m.id === line.modelId)
     const variant = line.variantId ? model?.variants?.find((v) => v.id === line.variantId) : null
-    const available = !!model && availabilityOf(model) === 'buy' && (!model.variants?.length || !!variant)
+    const available = !!model && availabilityOf(model, variant) === 'buy' && (!model.variants?.length || !!variant)
     // The chosen variant's photo first, so the cart shows the finish the buyer picked.
     const image = stillImages(variant?.images ?? [])[0] ?? stillImages(model?.images ?? [])[0] ?? null
     const codes = variant?.codes ?? model?.codes ?? []

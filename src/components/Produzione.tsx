@@ -6,9 +6,9 @@ import { useShop } from '../lib/shop'
 export default function Produzione() {
   const { collections } = useShop().catalog
   return (
-    <section id="produzione" aria-labelledby="produzione-title" className="mb-6 scroll-mt-[calc(var(--header-h)+1rem)] md:mb-8 md:border-b md:border-line md:pb-8">
+    <section id="produzione" aria-labelledby="produzione-title" className="mb-6 scroll-mt-[calc(var(--header-h)+1rem)] md:mb-8">
       <h2 id="produzione-title" className="mb-5 flex items-center gap-3 text-center font-serif text-lg uppercase tracking-[.12em] before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line sm:text-h3 md:mb-8 md:gap-6">
-        {t('Produzione')}
+        {t('Le collezioni')}
       </h2>
       <ul className="-mx-2 grid grid-cols-3 gap-1 sm:mx-0 sm:gap-4 lg:gap-6">
         {collections.slice(0, PRODUCTION_TILE_COUNT).map((tile) => (

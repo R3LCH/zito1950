@@ -4,7 +4,7 @@ import { useContent } from '../lib/i18n'
 
 const fullAddress = `${baseContacts.address}, ${baseContacts.city}`
 const mapEmbed = `https://www.google.com/maps?q=${encodeURIComponent(fullAddress)}&output=embed`
-const reviewsUrl = 'https://www.google.com/maps/search/?api=1&query=ZITO1950%20Via%20Michele%20Bianchi%2023%20Scalea'
+const reviewsUrl = 'https://search.google.com/local/writereview?placeid=ChIJo4KGjiMePxMRzrNCiphIQ5Q'
 
 /** Google listing rating under the map: hairline pill, opens the reviews in a new tab. */
 function GoogleRating() {

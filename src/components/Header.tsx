@@ -3,12 +3,20 @@ import { LanguageSelector, t, useContent } from '../lib/i18n'
 import { asset, sectionHref } from '../lib/asset'
 import { useShop } from '../lib/shop'
 import { useCatalogLine } from '../lib/catalogLine'
+import { collectionHash } from '../data/collections'
 
 const MENU_ID = 'menu-mobile'
 
 export default function Header() {
   const { site } = useContent()
   const { cart, setCartOpen } = useShop()
+  const menu = [
+    { href: '#orologi-uomo', label: t('Orologi Uomo') },
+    { href: '#orologi-donna', label: t('Orologi Donna') },
+    { href: collectionHash('classic'), label: t('Classica') },
+    { href: collectionHash('heritage'), label: t('Prestigio') },
+    { href: collectionHash('manifattura'), label: t('Eccellenza') },
+  ]
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -175,7 +183,7 @@ export default function Header() {
         >
           <nav aria-label={site.labels.mainNav} className="container-site flex min-h-full flex-col py-10">
             <ul className="flex flex-col">
-              {site.nav.map((item) => (
+              {menu.map((item) => (
                 <li key={item.href} className="border-b border-line">
                   <a
                     href={sectionHref(item.href)}

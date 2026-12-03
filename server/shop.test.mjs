@@ -786,6 +786,33 @@ test('a piece count works on any watch: sales lower it, quantity is capped and 0
   assert.equal((await n2()).availability, 'buy')
 })
 
+test('variant stock and one-of-one cap are independent while sharing the model cap', async (t) => {
+  const { admin, buyer, enable } = await fixture(t, true)
+  const { models, revision } = await enable()
+  const product = models.find((m) => m.id === 'n7')
+  const [first, second] = product.variants
+  Object.assign(first, { oneOfOne: true, limitedEdition: true, piecesRemaining: 3 })
+  second.piecesRemaining = 2
+  product.piecesRemaining = 2
+  assert.equal((await admin.request('/admin/products/n7', 'PUT', { product, revision })).status, 200)
+  const item = (variant, quantity = 1) => ({ modelId: 'n7', variantId: variant.id, quantity })
+  const order = (...items) => buyer.request('/payments/orders', 'POST', { items, requestId: randomUUID() })
+  assert.equal((await order(item(first, 2))).status, 409)
+  assert.equal((await order(item(first), item(second, 2))).status, 409)
+  const placed = await order(item(first))
+  assert.equal(placed.status, 200)
+  assert.equal((await buyer.request(`/payments/orders/${placed.body.id}/capture`, 'POST', {})).body.status, 'COMPLETED')
+  const saved = (await admin.request('/catalog')).body.models.find((m) => m.id === 'n7')
+  assert.equal(saved.piecesRemaining, 1)
+  assert.equal(saved.variants[1].piecesRemaining, 2)
+  const listed = (await buyer.request('/catalog')).body.models.find((m) => m.id === 'n7')
+  assert.equal(listed.variants[0].soldOut, true)
+  assert.equal(listed.variants[0].limitedEdition, true)
+  assert.ok(listed.variants.every((v) => !Object.hasOwn(v, 'piecesRemaining')))
+  assert.equal((await order(item(first))).status, 409)
+  assert.equal((await order(item(second))).status, 200)
+})
+
 const pngFile = async (background) =>
   new Blob([await sharp({ create: { width: 20, height: 20, channels: 3, background } }).png().toBuffer()], {
     type: 'image/png',

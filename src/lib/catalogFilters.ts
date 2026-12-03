@@ -77,9 +77,12 @@ export const SORTS = ['featured', 'price-asc', 'price-desc', 'name'] as const
 export type SortKey = (typeof SORTS)[number]
 
 /** Public state of a model: a watch with no pieces left is out of stock whatever its setting, until the admin sets a positive count. */
-export function availabilityOf(model: Model): Availability {
+export function availabilityOf(model: Model, variant?: NonNullable<Model['variants']>[number] | null): Availability {
   const availability = model.availability ?? 'no-buy'
-  return availability !== 'hidden' && model.piecesRemaining === 0 ? 'out-of-stock' : availability
+  const sold = model.piecesRemaining === 0 || (variant
+    ? variant.soldOut || variant.piecesRemaining === 0
+    : !!model.variants?.length && model.variants.every((v) => v.soldOut || v.piecesRemaining === 0))
+  return availability !== 'hidden' && sold ? 'out-of-stock' : availability
 }
 
 /** Public availabilities, in the order the catalog groups them. */
@@ -155,7 +158,7 @@ export function matches(model: Model, facets: Facets, f: FilterState): boolean {
     (f.gender.length === 0 || gender === 'unisex' || (f.gender as Gender[]).includes(gender)) &&
     (f.collections.length === 0 || (model.collectionId !== undefined && f.collections.includes(model.collectionId))) &&
     (!f.isNew || !!model.isNew) &&
-    (!f.limited || !!model.limitedEdition) &&
+    (!f.limited || !!model.limitedEdition || !!model.variants?.some((variant) => variant.limitedEdition)) &&
     (!f.engravable || model.engravable === true) &&
     anyOf(f.availability, [availabilityOf(model)]) &&
     anyOf(f.movement, facets.movement) &&

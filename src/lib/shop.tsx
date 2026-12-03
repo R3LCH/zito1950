@@ -227,8 +227,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     else setCartOpen(true)
   }
   const add = (model: Model, variant: number) => {
-    if (availabilityOf(model) !== 'buy' || error) return
-    addLine({ modelId: model.id, variantId: model.variants?.[variant]?.id ?? null, quantity: 1 })
+    const selected = model.variants?.[variant]
+    if ((model.variants?.length && !selected) || availabilityOf(model, selected) !== 'buy' || error) return
+    addLine({ modelId: model.id, variantId: selected?.id ?? null, quantity: 1 })
   }
   const addPerfume = (perfume: Profumo) => {
     if (perfume.availability !== 'buy' || error) return

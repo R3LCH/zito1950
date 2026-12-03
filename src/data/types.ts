@@ -36,6 +36,10 @@ export interface Variant {
   /** Exactly as printed on the price card. */
   price: string
   priceCents?: number
+  limitedEdition?: boolean
+  oneOfOne?: boolean
+  piecesRemaining?: number | null
+  soldOut?: boolean
   specs?: string[]
   images: Img[]
   translations?: TextTranslations
@@ -186,8 +190,6 @@ export interface Site {
   tagline: string
   description: string
   nav: { href: string; label: string }[]
-  /** Rounded jump buttons under the hero; `icon` picks the line icon drawn on the button. */
-  sections: { href: string; label: string; hint: string; icon: SectionIcon }[]
   /** Shared labels of the expandable sections. */
   panel: { more: string; less: string; fullCatalog: string }
   cta: {

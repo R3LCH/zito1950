@@ -766,6 +766,23 @@ function ProductEditor({
                   </label>
                 )}
               </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="shop-label">
+                  {t('Pezzi disponibili')}
+                  <input className="shop-input" type="number" min={0} max={9999} step={1} value={v.piecesRemaining ?? ''}
+                    onChange={(e) => setVariant(index, { piecesRemaining: e.currentTarget.value === '' ? null : e.currentTarget.valueAsNumber })} />
+                </label>
+                <label className="flex min-h-11 items-center gap-3 text-small">
+                  <input type="checkbox" className="accent-ink" checked={!!v.limitedEdition}
+                    onChange={(e) => setVariant(index, { limitedEdition: e.target.checked })} />
+                  {t('Edizione limitata')}
+                </label>
+                <label className="flex min-h-11 items-center gap-3 text-small">
+                  <input type="checkbox" className="accent-ink" checked={!!v.oneOfOne}
+                    onChange={(e) => setVariant(index, { oneOfOne: e.target.checked })} />
+                  1 of 1
+                </label>
+              </div>
               <Field label={t("Caratteristiche variante (una per riga; vuoto usa quelle del prodotto)")} busy={translating} onTranslate={() => translate(language, variantField(v, 'specs'))}>
                 {id => <textarea
                   id={id}

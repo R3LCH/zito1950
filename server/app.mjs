@@ -80,6 +80,9 @@ const variantSchema = z.object({
     .max(2),
   codes: z.array(text.max(80)).max(20),
   priceCents: cents,
+  limitedEdition: z.boolean().optional(),
+  oneOfOne: z.boolean().optional(),
+  piecesRemaining: z.number().int().min(0).max(9999).nullable().optional(),
   images: z.array(media).max(30),
   specs: z.array(text).max(50).optional(),
   translations,
@@ -476,7 +479,11 @@ export function createApp(options = {}) {
       // The piece count is the owner's: the public only sees that a watch with none left is sold out.
       body.models = body.models
         .filter((m) => m.availability !== 'hidden')
-        .map(({ piecesRemaining, ...m }) => (piecesRemaining === 0 ? { ...m, availability: 'out-of-stock' } : m))
+        .map(({ piecesRemaining, variants, ...m }) => ({
+          ...m,
+          ...(piecesRemaining === 0 && { availability: 'out-of-stock' }),
+          variants: variants?.map(({ piecesRemaining: count, ...v }) => ({ ...v, ...(count === 0 && { soldOut: true }) })),
+        }))
       body.perfumes = body.perfumes.filter((p) => p.availability !== 'hidden')
     }
     res.json(body)
@@ -918,15 +925,21 @@ export function createApp(options = {}) {
   }
   // Limited-edition units held by captures awaiting PayPal. One app instance owns the SQLite catalog, so memory suffices.
   const reserved = new Map()
-  // Only watches have counted pieces; stored lines from before perfume sales have no kind and are watches.
-  const unitsByModel = (rows) => {
+  // Each watch line consumes any shared model cap and any cap on its selected variant.
+  const stockUnits = (rows) => {
     const units = new Map()
-    for (const row of rows)
-      if ((row.kind ?? 'model') === 'model') units.set(row.modelId, (units.get(row.modelId) ?? 0) + row.quantity)
+    for (const row of rows) {
+      if ((row.kind ?? 'model') !== 'model') continue
+      units.set(row.modelId, (units.get(row.modelId) ?? 0) + row.quantity)
+      if (row.variantId) {
+        const key = `${row.modelId}:${row.variantId}`
+        units.set(key, (units.get(key) ?? 0) + row.quantity)
+      }
+    }
     return units
   }
   const hold = (rows) => {
-    const units = unitsByModel(rows)
+    const units = stockUnits(rows)
     for (const [id, n] of units) reserved.set(id, (reserved.get(id) ?? 0) + n)
     return units
   }
@@ -941,15 +954,18 @@ export function createApp(options = {}) {
   function consumePieces(rows) {
     const body = catalog()
     let changed = false
-    for (const [id, n] of unitsByModel(rows)) {
+    for (const [key, n] of stockUnits(rows)) {
+      const [id, variantId] = key.split(':')
       const m = body.models.find((m) => m.id === id)
-      if (!m) continue
-      if (m.oneOfOne === true) {
-        m.availability = 'out-of-stock'
-        changed = true
+      const item = variantId ? m?.variants?.find((v) => v.id === variantId) : m
+      if (!item) continue
+      if (item.oneOfOne === true) {
+        if (variantId) item.piecesRemaining = 0
+        else m.availability = 'out-of-stock'
       }
-      if (m.piecesRemaining == null) continue
-      m.piecesRemaining = Math.max(0, m.piecesRemaining - n)
+      if (item.piecesRemaining != null) {
+        item.piecesRemaining = Math.max(0, item.piecesRemaining - n)
+      } else if (item.oneOfOne !== true) continue
       changed = true
     }
     if (!changed) return
@@ -997,12 +1013,12 @@ export function createApp(options = {}) {
         image: photo(stillImages(v?.images ?? m.images)[0] ?? stillImages(m.images)[0]),
       }
     })
-    // Pieces are per model, so variants of one limited edition share the count.
-    for (const [id, n] of unitsByModel(rows)) {
+    for (const [key, n] of stockUnits(rows)) {
+      const [id, variantId] = key.split(':')
       const m = current.models.find((m) => m.id === id)
-      // A single piece is one unit; a count caps every watch. Variants and captures awaiting PayPal share it.
-      const available = Math.min(m.oneOfOne === true ? 1 : Infinity, m.piecesRemaining ?? Infinity)
-      if (available !== Infinity && n + (reserved.get(id) ?? 0) > available)
+      const item = variantId ? m.variants.find((v) => v.id === variantId) : m
+      const available = Math.min(item.oneOfOne === true ? 1 : Infinity, item.piecesRemaining ?? Infinity)
+      if (available !== Infinity && n + (reserved.get(key) ?? 0) > available)
         fail(409, 'Pezzi disponibili insufficienti. Aggiorna il carrello.')
     }
     return items

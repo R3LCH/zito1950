@@ -8,13 +8,7 @@ export const site: Site = {
   nav: [
     { href: '#orologi-uomo', label: 'Orologi uomo' },
     { href: '#orologi-donna', label: 'Orologi donna' },
-    { href: '#produzione', label: 'Produzione' },
-  ],
-  // The three links under the hero, as in the client's layout.
-  sections: [
-    { href: '#edizioni-limitate', label: 'Collezione limitata', hint: 'Produzioni selezionate per durare nel tempo.', icon: 'limited' },
-    { href: '#storia', label: 'La nostra storia', hint: 'Una storia autentica di orologiai italiani.', icon: 'storia' },
-    { href: '#perche-zito', label: 'Perché ZITO1950®', hint: 'Stile, qualità e carattere senza compromessi.', icon: 'perche' },
+    { href: '#produzione', label: 'Le collezioni' },
   ],
   panel: { more: 'Mostra tutto', less: 'Mostra meno', fullCatalog: 'Catalogo completo' },
   cta: {

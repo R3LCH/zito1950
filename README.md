@@ -2,11 +2,10 @@
 
 React 19 + Vite 8 + TypeScript + Tailwind 4 storefront, with a Node 24 / Express backend and persistent SQLite catalog, sessions, orders and uploaded photos. Design system: `design/DESIGN.md`.
 
-Page order follows the numbered sections of the client's layout (`public/img/newphotos/new_layout.jpeg`): Hero → three links under the hero → open sections separated by hairlines: Storia (`#storia`) → Orologi (`#orologi`, 3–4 featured watches; “Catalogo completo” opens filters and the full grid) → Profumi (`#profumi`) → Officina (`#officina`) → Territorio (`#territorio`) → Perché Zito (`#perche-zito`) → Dove siamo (`#contatti`, the map alone, centred, with the email customer@zito1950.it under it; no postal address anywhere on the site). There is no separate Social or Scalea section.
+Page order: Hero → Le collezioni (`#produzione`) → Orologi (`#orologi`) → Storia (`#storia`) → Profumi (`#profumi`) → Officina (`#officina`) → Territorio (`#territorio`) → Perché Zito (`#perche-zito`) → Dove siamo (`#contatti`).
 
-- **Hero:** the `catalog.hero` photo is a link to `#orologi`; beside it the h1 **ZITO1950®** (® set as a small superscript), the motto **Officine del tempo**, the serif lead **Dal 1950, una storia italiana.**, a short text and one **Scopri la collezione** button (`#orologi`).
-- **Produzione:** exactly three tiles below the hero, separated from the shortcut row by a desktop-only hairline. In **Admin → Collezioni**, use **Posizione in Produzione** on a collection’s row to assign its featured tag, then save. Assigning a tag to an unfeatured collection removes it from the previous holder; moving an already featured collection swaps the two positions. Each collection owns its cover and stable catalogue link. **Admin → Prodotti → Collezione** assigns watches independently.
-- **Links under the hero:** **La nostra storia** (`#storia`), **Collezione limitata** (`#edizioni-limitate`, opens the catalog with only the limited-edition filter) and **Perché ZITO1950®** (`#perche-zito`), each with a line icon and a one-line hint.
+- **Hero:** the `catalog.hero` photo links to `#orologi`; beside it are the **ZITO1950®** heading, motto, lead and short text.
+- **Le collezioni:** exactly three tiles below the hero. In **Admin → Collezioni**, use **Posizione in Produzione** on a collection’s row to assign its featured tag, then save. Assigning a tag to an unfeatured collection removes it from the previous holder; moving an already featured collection swaps the two positions. Each collection owns its cover and stable catalogue link. **Admin → Prodotti → Collezione** assigns watches independently.
 - **Storia:** the archive photo `img/storia/storia-nuova.jpg` beside the 1951 railway intro; **Scopri la storia** opens every chapter and the closing quote.
 - **Profumi:** every public perfume in `catalog.perfumes` with photo, name, optional line under the name (e.g. **Pepe Nero**) and main details; “Mostra tutto” adds the full descriptions and ingredients. The admin availability decides what each one shows: **Acquistabile** (`buy`) adds an **Acquista** button that puts it in the cart (the information-request button replaces it while the shop is unavailable); **Solo vetrina** (`no-buy`) shows the information-request email button; **Prossimamente** (`coming-soon`) shows a “Prossimamente” eyebrow and its full text, with no code, price, quotation or button; **Esaurito** (`out-of-stock`) shows an **Esaurito** tag and no button; **Nascosto** (`hidden`) is not listed. The seed includes **Tesoro di Alarico** (Pepe Nero) as a Prossimamente perfume with its box photo. The whole section is hidden when no perfume is public.
 - **Officina (Assistenza):** the owner at the workbench (`img/storia/owner.jpg`) beside **Assistenza ZITO1950®** / **La cura del tempo, nel tempo.**; **Scopri l’assistenza** opens the five services, how to request assistance and the signature «ZITO1950® – Officine del Tempo».
@@ -247,3 +246,8 @@ The script pulls `main`, rebuilds the image, restarts the container and waits fo
 ## Change record — 2026-12-01
 
 - Updated the Italian cart to say shipping is free and tracked; other translations and checkout behavior are unchanged.
+
+## Change record — 2026-12-03
+
+- Simplified the homepage: removed the hero CTA and shortcut row, kept the editorial sections, and renamed the collection heading. The mobile menu points directly to both watch lines and the three original collection IDs. Updated the footer labels and linked the rating to Google’s review form.
+- Added purchase buttons alongside the prices in watch details and perfume cards without removing the lower actions. Variants now have their own stock and edition flags; existing shared model limits still apply and exact counts remain private.

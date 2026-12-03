@@ -172,18 +172,21 @@ export default function ModelDialog({ model, models, trigger, initialVariant, in
                 <p className="mt-2 text-small text-muted">
                   {view!.codes.length > 1 ? site.labels.codes : site.labels.code}: {view!.codes.join(' · ')}
                 </p>
-                <p className={`mt-4 ${priceClass} ${priceTone(model)}`}>
-                  <span className="sr-only">{site.labels.price}: </span>
-                  {view!.price}
-                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <p className={`${priceClass} ${priceTone(model, view!.current)}`}>
+                    <span className="sr-only">{site.labels.price}: </span>
+                    {view!.price}
+                  </p>
+                  <BuyButton modelId={model.id} variant={variant} beforeOpen={onClose} besidePrice />
+                </div>
                 <div className="mt-3 flex flex-wrap items-start gap-1">
-                  <Tags model={model} className="flex-wrap" />
+                  <Tags model={model} variant={view!.current} className="flex-wrap" />
                   <span className={statusTag}>
                     <span className="sr-only">{t('Linea:')} </span>
                     {t({ uomo: 'Uomo', donna: 'Donna', unisex: 'Unisex' }[genderOf(model)])}
                   </span>
                 </div>
-                <OnlyPieceNote model={model} className="mt-3" />
+                <OnlyPieceNote model={model} variant={view!.current} className="mt-3" />
                 {model.engravable && <p className="mt-3 text-small text-muted">{t('Incisione sul retro della cassa disponibile: la scegli nel carrello.')}</p>}
                 {model.variants && model.variants.length > 1 && (
                   <div className="-ml-3 mt-3">
