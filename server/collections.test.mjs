@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createApp } from './app.mjs'
 import { hashPassword } from './password.mjs'
 import { EMPTY_FILTERS, facetIndex, matches } from '../src/lib/catalogFilters.ts'
-import { collectionHash, PRODUCTION_TILE_COUNT } from '../src/data/collections.ts'
+import { collectionHash, collectionName, PRODUCTION_TILE_COUNT } from '../src/data/collections.ts'
 
 test('collection edits and assignments persist and drive combined filters', async (t) => {
   const dataDir = mkdtempSync(join(tmpdir(), 'zito-collections-'))
@@ -32,6 +32,16 @@ test('collection edits and assignments persist and drive combined filters', asyn
   }
   const { result: original } = await request('/catalog')
   assert.deepEqual(original.collections.map(c => c.name), ['CLASSIC', 'HERITAGE', 'MANIFATTURA'])
+  const expected = {
+    en: ['Classic', 'Heritage', 'Manufacture'],
+    de: ['Klassik', 'Tradition', 'Manufaktur'],
+    pl: ['Klasyka', 'Dziedzictwo', 'Manufaktura'],
+    ru: ['Классика', 'Наследие', 'Мануфактура'],
+    uk: ['Класика', 'Спадщина', 'Мануфактура'],
+  }
+  for (const [locale, names] of Object.entries(expected)) {
+    assert.deepEqual(original.collections.map(c => collectionName(c, locale)), names)
+  }
   const defaultPaths = original.collections.map(c => c.image.src)
   assert.equal(new Set(defaultPaths).size, 3)
   for (const path of defaultPaths) {
@@ -45,7 +55,7 @@ test('collection edits and assignments persist and drive combined filters', asyn
   const legacy = JSON.parse(db.prepare('SELECT body FROM catalog WHERE id=1').get().body)
   legacy.collections = [
     { id: 'classic', name: 'Classic Studio', image: ownerCover },
-    { id: 'heritage', name: 'HERITAGE' },
+    { id: 'heritage', name: 'Prestigio', nameTranslations: { en: 'Owner’s Prestige', de: '' } },
     { id: 'manifattura', name: 'MANIFATTURA' },
   ]
   db.prepare('UPDATE catalog SET body=? WHERE id=1').run(JSON.stringify(legacy))
@@ -53,6 +63,11 @@ test('collection edits and assignments persist and drive combined filters', asyn
   const { result: upgraded } = await request('/catalog')
   assert.deepEqual(upgraded.collections.map(c => c.image.src), [ownerCover.src, ...defaultPaths.slice(1)])
   assert.equal(upgraded.collections[0].name, 'Classic Studio')
+  assert.equal(collectionName(upgraded.collections[0], 'en'), 'Classic Studio')
+  assert.equal(collectionName(upgraded.collections[1], 'en'), 'Owner’s Prestige')
+  assert.equal(collectionName(upgraded.collections[1], 'de'), 'Prestigio')
+  assert.equal(collectionName(upgraded.collections[1], 'pl'), 'Prestiż')
+  assert.equal(collectionName(upgraded.collections[2], 'de'), 'Manufaktur')
   const collections = [
     { ...upgraded.collections[0], nameTranslations: { en: 'Classic Studio Collection', de: 'Klassikstudio' } },
     ...upgraded.collections.slice(1),

@@ -6,7 +6,7 @@ import { ENGRAVING_MAX_CHARS } from '../data/types'
 import { localizeImage, localizeModel, localizePerfume, seedImageTranslations, seedModelTranslations, seedPerfumeTranslations } from '../data/localization'
 import { formatMoney, useLocale } from './i18n'
 import { availabilityOf } from './catalogFilters'
-import { collectionName, DEFAULT_COLLECTIONS, withCollectionCovers, type WatchCollection } from '../data/collections'
+import { collectionName, DEFAULT_COLLECTIONS, withCollectionDefaults, type WatchCollection } from '../data/collections'
 
 export const STATIC_PREVIEW = import.meta.env.VITE_STATIC_PREVIEW === 'true'
 
@@ -190,7 +190,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     if (STATIC_PREVIEW) return
     try {
       const current = await api<Catalog>('/catalog')
-      setCatalog({ ...current, collections: withCollectionCovers(current.collections) })
+      setCatalog({ ...current, collections: withCollectionDefaults(current.collections) })
       setError('')
     } catch {
       setError('Il negozio non è disponibile. Puoi consultare la collezione e contattarci.')

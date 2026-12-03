@@ -24,7 +24,7 @@ import { renderCustomerEmail, renderOwnerEmail } from '../src/lib/orderEmail.ts'
 import { createTranslator } from './translate.mjs'
 import { transcodeVideo } from './video.mjs'
 import { stillImages } from '../src/data/media.ts'
-import { PRODUCTION_TILE_COUNT, withCollectionCovers } from '../src/data/collections.ts'
+import { PRODUCTION_TILE_COUNT, withCollectionDefaults } from '../src/data/collections.ts'
 import { EDITABLE_PATHS } from '../src/data/siteTexts.ts'
 import { createMailer } from './mail.mjs'
 
@@ -365,7 +365,7 @@ export function createApp(options = {}) {
     const body = JSON.parse(row.body)
     // Register the editorial slot for existing catalogues without rewriting saved data on startup.
     if (!body.siteImages.some((slot) => slot.src === perche.image.src)) body.siteImages.push(seedImageTranslations(perche.image))
-    return { videos: [], texts: {}, ...body, collections: withCollectionCovers(body.collections), revision: row.revision }
+    return { videos: [], texts: {}, ...body, collections: withCollectionDefaults(body.collections), revision: row.revision }
   }
   const save = (body, revision) => {
     delete body.revision

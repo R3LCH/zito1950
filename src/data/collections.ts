@@ -18,16 +18,34 @@ const covers = {
   manifattura: 'img/produzione/manifattura.webp',
 } as const
 
-export const DEFAULT_COLLECTIONS: WatchCollection[] = [
-  { id: 'classic', name: 'CLASSIC', image: { src: covers.classic, alt: '' } },
-  { id: 'heritage', name: 'HERITAGE', image: { src: covers.heritage, alt: '' } },
-  { id: 'manifattura', name: 'MANIFATTURA', image: { src: covers.manifattura, alt: '' } },
-]
+const seeds = [
+  { id: 'classic', name: 'CLASSIC', italian: 'Classica', nameTranslations: { en: 'Classic', de: 'Klassik', pl: 'Klasyka', ru: 'Классика', uk: 'Класика' } },
+  { id: 'heritage', name: 'HERITAGE', italian: 'Prestigio', nameTranslations: { en: 'Heritage', de: 'Tradition', pl: 'Dziedzictwo', ru: 'Наследие', uk: 'Спадщина' } },
+  { id: 'manifattura', name: 'MANIFATTURA', italian: 'Eccellenza', nameTranslations: { en: 'Manufacture', de: 'Manufaktur', pl: 'Manufaktura', ru: 'Мануфактура', uk: 'Мануфактура' } },
+] as const
 
-export function withCollectionCovers(collections: WatchCollection[] = DEFAULT_COLLECTIONS): WatchCollection[] {
+const italianNames = {
+  classic: { en: 'Classic', de: 'Klassik', pl: 'Klasyka', ru: 'Классика', uk: 'Класика' },
+  heritage: { en: 'Prestige', de: 'Prestige', pl: 'Prestiż', ru: 'Престиж', uk: 'Престиж' },
+  manifattura: { en: 'Excellence', de: 'Exzellenz', pl: 'Doskonałość', ru: 'Совершенство', uk: 'Досконалість' },
+}
+
+export const DEFAULT_COLLECTIONS: WatchCollection[] = seeds.map(({ id, name, nameTranslations }) => ({
+  id, name, nameTranslations, image: { src: covers[id], alt: '' },
+}))
+
+export function withCollectionDefaults(collections: WatchCollection[] = DEFAULT_COLLECTIONS): WatchCollection[] {
   return collections.map((item) => {
-    const cover = item.image === undefined && DEFAULT_COLLECTIONS.find((entry) => entry.id === item.id)?.image
-    return cover ? { ...item, image: cover } : item
+    const seed = seeds.find(({ id }) => id === item.id)
+    if (!seed) return item
+    const name = item.name.trim().toUpperCase()
+    const defaults = name === seed.name ? seed.nameTranslations
+      : name === seed.italian.toUpperCase() ? italianNames[seed.id] : undefined
+    return {
+      ...item,
+      ...(item.image === undefined && { image: { src: covers[seed.id], alt: '' } }),
+      ...(defaults && { nameTranslations: { ...defaults, ...item.nameTranslations } }),
+    }
   })
 }
 export const collectionHash = (id: string) => `#collezione-${id}`
