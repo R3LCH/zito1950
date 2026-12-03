@@ -254,3 +254,4 @@ The script pulls `main`, rebuilds the image, restarts the container and waits fo
 - Added the shared **Traduci** button to **Admin → Collezioni**. Use **Lingua dei contenuti** to review or edit names before saving; collection tiles and filters fall back to Italian when a translation is blank.
 - Supplied the five non-Italian translations for the three original collections. Existing catalogues receive missing translations for the original names without replacing owner edits or explicitly cleared translations.
 - Mobile Classica, Prestigio and Eccellenza now follow the first three featured positions. Admin Quote and Author fields use the same label row so they align side by side for watches and perfumes.
+- Fixed jumping arrows in open watch galleries by keeping one photo frame across mixed image sizes. Clicking either half of the photo moves backward or forward; preview cards are unchanged.

@@ -32,6 +32,7 @@ export default function ModelDialog({ model, models, trigger, initialVariant, in
   const ref = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const switched = useRef(false)
+  const swiped = useRef(false)
   const [active, setActive] = useState(0)
   const [variant, setVariant] = useState(0)
   const isOpen = !!model
@@ -68,14 +69,21 @@ export default function ModelDialog({ model, models, trigger, initialVariant, in
 
   const view = model ? resolveView(model, variant) : null
   const count = view?.images.length ?? 0
-  const swipe = useSwipe((dir) => setActive((i) => (i + dir + count) % count))
+  const swipe = useSwipe((dir) => {
+    if (count < 2) return
+    swiped.current = true
+    setActive((i) => (i + dir + count) % count)
+  })
   const titleId = 'model-dialog-title'
   const image = view?.images[active] ?? view?.images[0]
   const video = !!image && isVideo(image.src)
   // Uploaded media carry their own pixel size; bundled photos come from the manifest.
   const size = image && (image.width && image.height ? { w: image.width, h: image.height } : dims(image.src))
-  // Wide media stack above the text so the grid doesn't leave an empty block under them.
-  const wide = !!size && size.w / size.h > 1.3
+  // The first gallery item determines the layout; switching photos cannot resize the dialog or move the arrows.
+  const first = view?.images[0]
+  const frame = first && (first.width && first.height ? { w: first.width, h: first.height } : dims(first.src))
+  const ratio = frame ? frame.w / frame.h : 1
+  const wide = ratio > 1.3
   const capVh = wide ? 60 : 70
 
   return (
@@ -108,31 +116,39 @@ export default function ModelDialog({ model, models, trigger, initialVariant, in
               {image && (
                 // Swiping a video would fight its seek bar, so only photos swipe; the thumbnails switch media.
                 <div className="flex justify-center" {...(video ? {} : swipe)}>
-                  {/* Natural aspect ratio, capped in height and never wider than the file's pixel width. */}
                   <div
                     className="relative w-full"
-                    style={
-                      size && {
-                        maxWidth: `min(${size.w}px, calc(${capVh}vh * ${size.w / size.h}))`,
-                        ...(video ? {} : { aspectRatio: `${size.w} / ${size.h}` }),
-                      }
-                    }
+                    style={video
+                      ? size && { maxWidth: `min(${size.w}px, calc(${capVh}vh * ${size.w / size.h}))` }
+                      : { maxWidth: `min(${frame?.w ?? 940}px, ${capVh * ratio}vh)`, aspectRatio: ratio }}
                   >
                     {video ? (
                       <ProductVideo key={image.src} src={image.src} label={image.alt || model.name} width={size?.w} height={size?.h} />
                     ) : (
                       <>
-                        <Picture
-                          key={image.src}
-                          src={image.src}
-                          alt={image.alt}
-                          width={size?.w}
-                          height={size?.h}
-                          loading="eager"
-                          sizes={wide ? '(min-width: 768px) 940px, 100vw' : '(min-width: 768px) 480px, 100vw'}
-                          pictureClassName="block h-full w-full"
-                          className="h-full w-full object-contain"
-                        />
+                        <div
+                          className={`absolute inset-0 ${count > 1 ? 'cursor-pointer select-none' : ''}`}
+                          onPointerDown={() => { swiped.current = false }}
+                          onDragStart={event => event.preventDefault()}
+                          onClick={count > 1 ? event => {
+                            if (swiped.current) return
+                            const { left, width } = event.currentTarget.getBoundingClientRect()
+                            const dir = event.clientX < left + width / 2 ? -1 : 1
+                            setActive(i => (i + dir + count) % count)
+                          } : undefined}
+                        >
+                          <Picture
+                            key={image.src}
+                            src={image.src}
+                            alt={image.alt}
+                            width={size?.w}
+                            height={size?.h}
+                            loading="eager"
+                            sizes={wide ? '(min-width: 768px) 940px, 100vw' : '(min-width: 768px) 480px, 100vw'}
+                            pictureClassName="block h-full w-full"
+                            className="h-full w-full object-scale-down"
+                          />
+                        </div>
                         <Arrows count={count} index={active} onChange={setActive} label={model.name} />
                       </>
                     )}
