@@ -3,19 +3,20 @@ import { LanguageSelector, t, useContent } from '../lib/i18n'
 import { asset, sectionHref } from '../lib/asset'
 import { useShop } from '../lib/shop'
 import { useCatalogLine } from '../lib/catalogLine'
-import { collectionHash } from '../data/collections'
+import { collectionHash, PRODUCTION_TILE_COUNT } from '../data/collections'
 
 const MENU_ID = 'menu-mobile'
+const COLLECTION_MENU_LABELS = ['Classica', 'Prestigio', 'Eccellenza']
 
 export default function Header() {
   const { site } = useContent()
-  const { cart, setCartOpen } = useShop()
+  const { cart, setCartOpen, catalog } = useShop()
   const menu = [
     { href: '#orologi-uomo', label: t('Orologi Uomo') },
     { href: '#orologi-donna', label: t('Orologi Donna') },
-    { href: collectionHash('classic'), label: t('Classica') },
-    { href: collectionHash('heritage'), label: t('Prestigio') },
-    { href: collectionHash('manifattura'), label: t('Eccellenza') },
+    ...catalog.collections.slice(0, PRODUCTION_TILE_COUNT).map(({ id }, index) => ({
+      href: collectionHash(id), label: t(COLLECTION_MENU_LABELS[index]),
+    })),
   ]
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
   const [scrolled, setScrolled] = useState(false)

@@ -694,14 +694,14 @@ function ProductEditor({
               onChange={(e) => setText({ quoteText: e.target.value })}
             />}
           </Field>
-          <label className="shop-label">
-            {t("Autore")}
-            <input
+          <Field label={t("Autore")}>
+            {id => <input
+              id={id}
               className="shop-input"
               value={draft.quote?.author ?? ''}
               onChange={(e) => setDraft({ ...draft, quote: { text: draft.quote?.text ?? '', author: e.target.value } })}
-            />
-          </label>
+            />}
+          </Field>
         </div>
         <PhotoEditor language={language} images={draft.images} library={library} videos={videos} onUpload={onUpload} translate={translate} translating={translating} onChange={(update) => setDraft(d => ({ ...d, images: update(d.images) }))} />
         <div className="space-y-6 border-t border-line pt-6">
@@ -1021,22 +1021,24 @@ function PerfumeEditor({
             onChange={(event) => setDraft({ ...draft, ingredients: event.target.value.split('\n') })}
           />
         </label>
-        <Field label={t("Citazione")} busy={translating} onTranslate={() => translate(language, perfumeField('quoteText'))}>
-          {id => <input
-            id={id}
-            className="shop-input"
-            value={text.quoteText ?? ''}
-            onChange={(event) => setText({ quoteText: event.target.value })}
-          />}
-        </Field>
-        <label className="shop-label">
-          {t("Autore")}
-          <input
-            className="shop-input"
-            value={draft.quote.author ?? ''}
-            onChange={(event) => setDraft({ ...draft, quote: { ...draft.quote, author: event.target.value } })}
-          />
-        </label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={t("Citazione")} busy={translating} onTranslate={() => translate(language, perfumeField('quoteText'))}>
+            {id => <input
+              id={id}
+              className="shop-input"
+              value={text.quoteText ?? ''}
+              onChange={(event) => setText({ quoteText: event.target.value })}
+            />}
+          </Field>
+          <Field label={t("Autore")}>
+            {id => <input
+              id={id}
+              className="shop-input"
+              value={draft.quote.author ?? ''}
+              onChange={(event) => setDraft({ ...draft, quote: { ...draft.quote, author: event.target.value } })}
+            />}
+          </Field>
+        </div>
         <PhotoEditor language={language} images={draft.images} library={library} onUpload={onUpload} translate={translate} translating={translating} onChange={(update) => setDraft(d => ({ ...d, images: update(d.images) }))} />
         <div className="flex gap-5">
           <button className="btn" type="submit" disabled={STATIC_PREVIEW}>
