@@ -104,7 +104,7 @@ export default function Recommended({ current, models, onSelect }: Props) {
           return (
             <li key={m.id} className="w-[42%] shrink-0 snap-start md:w-[calc((100%-4.5rem)/4)]">
               <button type="button" onClick={() => onSelect(m)} className="group block w-full cursor-pointer text-left">
-                <span className="relative block aspect-square overflow-hidden bg-well">
+                <span className="relative block aspect-square overflow-hidden bg-bg">
                   {image && (
                     <Picture
                       src={image.src.replace('img/models/', 'img/cards/')}
