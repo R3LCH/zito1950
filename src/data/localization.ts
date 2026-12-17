@@ -1,5 +1,5 @@
 import dictionaries from './translations.json' with { type: 'json' }
-import type { Img, Model, Profumo, TextTranslation, Variant } from './types.ts'
+import type { BottleVariant, Img, Model, Profumo, TextTranslation, Variant } from './types.ts'
 
 export const LOCALES = ['it', 'ru', 'en', 'uk', 'de', 'pl'] as const
 export type Locale = (typeof LOCALES)[number]
@@ -78,13 +78,18 @@ export function localizeModel(model: Model, locale: Locale): Model {
 }
 export function localizePerfume(perfume: Profumo, locale: Locale): Profumo {
   const text = locale === 'it' ? undefined : perfume.translations?.[locale]
-  return { ...perfume, eyebrow: translateSource(perfume.eyebrow, locale), specs: text?.specs?.some(value => value.trim()) ? text.specs.filter(value => value.trim()) : perfume.specs, paragraphs: text?.paragraphs?.some(value => value.trim()) ? text.paragraphs.filter(value => value.trim()) : perfume.paragraphs, quote: { ...perfume.quote, text: text?.quoteText?.trim() || perfume.quote.text }, images: perfume.images.map(image => localizeImage(image, locale)), labels: localizeContent(perfume.labels, locale, NO_SHARED_KEYS) }
+  const variants = perfume.variants?.map(v => ({
+    ...v,
+    label: locale === 'it' ? v.label : v.translations?.[locale]?.label?.trim() || v.label,
+    images: v.images.map(image => localizeImage(image, locale)),
+  }))
+  return { ...perfume, variants, eyebrow: translateSource(perfume.eyebrow, locale), specs: text?.specs?.some(value => value.trim()) ? text.specs.filter(value => value.trim()) : perfume.specs, paragraphs: text?.paragraphs?.some(value => value.trim()) ? text.paragraphs.filter(value => value.trim()) : perfume.paragraphs, quote: { ...perfume.quote, text: text?.quoteText?.trim() || perfume.quote.text }, images: perfume.images.map(image => localizeImage(image, locale)), labels: localizeContent(perfume.labels, locale, NO_SHARED_KEYS) }
 }
-export function missingTranslationFields(product: Model | Variant | Profumo, language: TranslationLocale): string[] {
+export function missingTranslationFields(product: BottleVariant | Model | Variant | Profumo, language: TranslationLocale): string[] {
   const text = product.translations?.[language]
   const missing: string[] = []
   if ('description' in product && product.description?.trim() && !text?.description?.trim()) missing.push('Descrizione')
-  if (product.specs?.some(value => value.trim()) && !text?.specs?.some(value => value.trim())) missing.push('Caratteristiche')
+  if ('specs' in product && product.specs?.some(value => value.trim()) && !text?.specs?.some(value => value.trim())) missing.push('Caratteristiche')
   if ('quote' in product && product.quote?.text.trim() && !text?.quoteText?.trim()) missing.push('Citazione')
   if ('paragraphs' in product && product.paragraphs.some(value => value.trim()) && !text?.paragraphs?.some(value => value.trim())) missing.push('Descrizione')
   if ('label' in product && product.label.trim() && !text?.label?.trim()) missing.push('Nome variante')

@@ -85,16 +85,17 @@ export function useSwipe(onSwipe: (dir: 1 | -1) => void) {
 }
 
 interface SwatchesProps {
-  model: Model
+  model: { name: string; variants?: Pick<Variant, 'id' | 'swatch' | 'label'>[] }
+  showSingle?: boolean
   value: number
   onChange: (i: number) => void
   size?: 'sm' | 'md'
 }
 
 /** Colour picker as a radio group; each swatch shows 1–2 colours split diagonally. */
-export function Swatches({ model, value, onChange, size = 'sm' }: SwatchesProps) {
+export function Swatches({ model, showSingle, value, onChange, size = 'sm' }: SwatchesProps) {
   const { orologi } = useContent()
-  if (!model.variants || model.variants.length < 2) return null
+  if (!model.variants?.length || (!showSingle && model.variants.length < 2)) return null
   const dot = size === 'sm' ? 'h-5 w-5' : 'h-7 w-7'
   return (
     <div role="radiogroup" aria-label={`${orologi.catalog.colors} – ${model.name}`} className="flex flex-wrap items-center gap-1">

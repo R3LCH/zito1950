@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import Picture from './Picture'
 import Panel from './Panel'
 import { statusTag } from './ModelCard'
-import { Arrows, useSwipe } from './Gallery'
+import { Arrows, Swatches, useSwipe } from './Gallery'
 import { dims } from '../lib/imageMeta'
 import { t, useContent, useLocale } from '../lib/i18n'
 import { useShop } from '../lib/shop'
@@ -17,14 +17,23 @@ import { productHref, setProductUrl } from '../lib/productLinks'
 function PerfumeCard({ profumo }: { profumo: Profumo }) {
   const { contatti, site, profumiSection } = useContent()
   const { locale } = useLocale()
-  const { addPerfume, error } = useShop()
+  const { viewing, addPerfume, error } = useShop()
   const availability = profumo.availability ?? 'no-buy'
   const soon = availability === 'coming-soon'
-  const mailHref = `mailto:${contatti.email}?subject=${encodeURIComponent(`${profumo.labels.mailSubject} – ${profumo.name}${profumo.code ? ` (${profumo.code})` : ''}`)}`
+  const [selected, setSelected] = useState<string | null>(null)
+  const index = Math.max(0, profumo.variants?.findIndex(v => v.id === selected) ?? 0)
+  const bottle = profumo.variants?.[index]
+  const images = bottle?.images.length ? bottle.images : profumo.images
+  const mailHref = `mailto:${contatti.email}?subject=${encodeURIComponent(`${profumo.labels.mailSubject} – ${profumo.name}${bottle ? ` · ${bottle.label}` : ''}${profumo.code ? ` (${profumo.code})` : ''}`)}`
   const [imageIndex, setImageIndex] = useState(0)
-  const count = profumo.images.length
+  useEffect(() => {
+    if (viewing?.kind !== 'perfume' || viewing.modelId !== profumo.id) return
+    setSelected(viewing.variantId)
+    setImageIndex(0)
+  }, [viewing, profumo.id])
+  const count = images.length
   const active = Math.min(imageIndex, Math.max(0, count - 1))
-  const image = profumo.images[active]
+  const image = images[active]
   const size = image && dims(image.src)
   const swipe = useSwipe((dir) => {
     if (count > 1) setImageIndex((active + dir + count) % count)
@@ -38,7 +47,7 @@ function PerfumeCard({ profumo }: { profumo: Profumo }) {
   const askInfo = availability === 'no-buy' || (availability === 'buy' && !!error)
 
   return (
-    <article onClickCapture={() => setProductUrl('perfume', profumo.id, locale)} aria-labelledby={titleId} className="flex h-full flex-col scroll-mt-[calc(var(--header-h)+1.5rem)] outline-none">
+    <article onClickCapture={() => setProductUrl('perfume', profumo.id, locale, bottle?.id)} aria-labelledby={titleId} className="flex h-full flex-col scroll-mt-[calc(var(--header-h)+1.5rem)] outline-none">
       {image && (
         <div className="relative aspect-square overflow-hidden rounded-[1.25rem] bg-bg" {...swipe}>
           <Picture
@@ -56,8 +65,14 @@ function PerfumeCard({ profumo }: { profumo: Profumo }) {
       )}
       <div className="flex flex-1 flex-col pt-6">
         {soon && <p className="mb-3 text-small uppercase tracking-[0.18em] text-muted">{profumiSection.soon}</p>}
-        <h3 id={titleId} className="font-serif text-h3"><a href={productHref('perfume', profumo.id, locale)}>{profumo.name}</a></h3>
+        <h3 id={titleId} className="font-serif text-h3"><a href={productHref('perfume', profumo.id, locale, bottle?.id)}>{profumo.name}</a></h3>
         {profumo.line?.trim() && <p className="mt-1 font-serif text-lg italic text-ink-2">{profumo.line}</p>}
+        <Swatches model={profumo} value={index} size="md" showSingle onChange={i => {
+          const next = profumo.variants![i]
+          setSelected(next.id)
+          setImageIndex(0)
+          setProductUrl('perfume', profumo.id, locale, next.id)
+        }} />
         {availability === 'out-of-stock' && <p className="mt-4"><span className={statusTag}>{t('Esaurito')}</span></p>}
         {!soon && (
           <dl className="mt-5 flex flex-wrap items-baseline gap-x-8 gap-y-2 border-y border-line py-4">
@@ -71,7 +86,7 @@ function PerfumeCard({ profumo }: { profumo: Profumo }) {
               <div className="flex flex-wrap items-center gap-2">
                 <dt className="text-small text-muted">{site.labels.price}</dt>
                 <dd className={`font-sans text-[1.25rem] font-medium tabular-nums ${availability === 'out-of-stock' ? 'text-muted' : 'text-ink'}`}>{profumo.price}</dd>
-                {canBuy && <dd><button type="button" className="btn btn-motion px-4" onClick={() => addPerfume(profumo)}>{t('Acquista')}</button></dd>}
+                {canBuy && <dd><button type="button" className="btn btn-motion px-4" onClick={() => addPerfume(profumo, bottle?.id)}>{t('Acquista')}</button></dd>}
               </div>
             )}
           </dl>
@@ -115,7 +130,7 @@ function PerfumeCard({ profumo }: { profumo: Profumo }) {
         {(canBuy || askInfo) && (
           <div className="pt-6">
             {canBuy && (
-              <button type="button" className="btn btn-motion w-full" onClick={() => addPerfume(profumo)}>
+              <button type="button" className="btn btn-motion w-full" onClick={() => addPerfume(profumo, bottle?.id)}>
                 {t('Acquista')}
               </button>
             )}

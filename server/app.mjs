@@ -120,6 +120,9 @@ const perfumeSchema = z.object({
   specs: z.array(text).max(50),
   ingredients: z.array(text).max(100),
   quote: z.object({ text, author: text.optional() }),
+  variants: z.array(variantSchema.pick({ id: true, label: true, swatch: true, translations: true })
+    .extend({ images: z.array(image).max(30) })).max(20)
+    .refine(rows => new Set(rows.map(v => v.id)).size === rows.length).optional(),
   images: z.array(image).max(30),
   translations,
 })
@@ -239,7 +242,7 @@ export function createApp(options = {}) {
       ],
       perfumes: [profumo, tesoroDiAlarico].map(seedPerfume),
       featured: [],
-      catalogVersion: 11,
+      catalogVersion: 12,
     }
     db.prepare('INSERT INTO catalog VALUES (1, 1, ?)').run(JSON.stringify(seed))
   }
@@ -358,6 +361,22 @@ export function createApp(options = {}) {
     const changed = JSON.stringify(existing) !== before
     existing.catalogVersion = 11
     db.prepare(`UPDATE catalog SET body=?${changed ? ', revision=revision+1' : ''} WHERE id=1`).run(JSON.stringify(existing))
+  }
+  if (existing.catalogVersion < 12) {
+    // The 200 ml limited edition was created in admin, not in the bundled catalogue.
+    let changed = false
+    for (const p of existing.perfumes) {
+      if (p.variants) continue
+      if (p.id === profumo.id) p.variants = profumo.variants
+      else if (p.id === 'oud-n-7-200ml-limited-edition') p.variants = [{
+        id: 'gold', label: 'Oro', swatch: ['#d4af37'], images: [],
+        translations: { en: { label: 'Gold' }, de: { label: 'Gold' }, ru: { label: 'Золотой' }, uk: { label: 'Золотий' }, pl: { label: 'Złoty' } },
+      }]
+      else continue
+      changed = true
+    }
+    existing.catalogVersion = 12
+    db.prepare('UPDATE catalog SET body=?, revision=revision+? WHERE id=1').run(JSON.stringify(existing), Number(changed))
   }
   const catalog = () => {
     const row = db.prepare('SELECT * FROM catalog WHERE id=1').get()
@@ -622,7 +641,10 @@ export function createApp(options = {}) {
       images: m.images.map(replace),
       ...(m.variants ? { variants: m.variants.map((v) => ({ ...v, images: v.images.map(replace) })) } : {}),
     }))
-    body.perfumes = body.perfumes.map((p) => ({ ...p, images: p.images.map(replace) }))
+    body.perfumes = body.perfumes.map(p => ({
+      ...p, images: p.images.map(replace),
+      variants: p.variants?.map(v => ({ ...v, images: v.images.map(replace) })),
+    }))
     const shown = body.siteImages.map((s) => body.imageOverrides[s.src] ?? s)
     body.siteImages.forEach((s, index) => {
       const next = bySource.get(shown[index].src)
@@ -638,6 +660,7 @@ export function createApp(options = {}) {
     const product = perfumeSchema.parse(req.body.product)
     if (product.id !== req.params.id) fail(400, 'Identificativo non valido.')
     product.images.forEach(validImage)
+    product.variants?.forEach(v => v.images.forEach(validImage))
     if (product.availability === 'buy' && product.priceCents <= 0) fail(400, 'Prezzo richiesto per vendere il profumo.')
     product.quote = cleanQuote(product.quote)
     const body = catalog()
@@ -702,7 +725,7 @@ export function createApp(options = {}) {
       body.hero,
       ...body.collections.flatMap((c) => c.image ? [c.image] : []),
       ...Object.values(body.imageOverrides),
-      ...body.perfumes.flatMap((p) => p.images),
+      ...body.perfumes.flatMap(p => [...p.images, ...(p.variants ?? []).flatMap(v => v.images)]),
       ...body.models.flatMap((m) => [...m.images, ...(m.variants ?? []).flatMap((v) => v.images)]),
     ]
     if (references.some((im) => im.src === src)) fail(409, 'Foto in uso. Rimuovila dai prodotti o sostituiscila prima.')
@@ -998,9 +1021,15 @@ export function createApp(options = {}) {
       const photo = (im) => (im ? { src: im.src, alt: im.alt } : null)
       if (row.kind === 'perfume') {
         const p = current.perfumes.find((p) => p.id === row.modelId)
-        if (p?.availability !== 'buy' || row.variantId !== null)
+        if (p?.availability !== 'buy')
           fail(409, 'Un prodotto non è più acquistabile. Aggiorna il carrello.')
-        return { ...line, name: p.name, priceCents: p.priceCents, codes: p.code ? [p.code] : [], image: photo(p.images[0]) }
+        const variant = row.variantId === null && p.variants?.length === 1
+          ? p.variants[0] : p.variants?.find(v => v.id === row.variantId)
+        if (!variant && (row.variantId !== null || p.variants?.length)) fail(409, 'Variante non disponibile.')
+        return {
+          ...line, variantId: variant?.id ?? null, name: variant ? `${p.name} · ${variant.label}` : p.name,
+          priceCents: p.priceCents, codes: p.code ? [p.code] : [], image: photo(variant?.images[0] ?? p.images[0]),
+        }
       }
       const m = current.models.find((m) => m.id === row.modelId)
       if (m?.availability !== 'buy' || m.piecesRemaining === 0)

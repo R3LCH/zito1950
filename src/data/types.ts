@@ -322,8 +322,11 @@ export interface Orologi {
   }
 }
 
+export type BottleVariant = Pick<Variant, 'id' | 'label' | 'swatch' | 'images' | 'translations'>
+
 export interface Profumo {
   id: string
+  variants?: BottleVariant[]
   eyebrow: string
   code: string
   name: string

@@ -361,8 +361,8 @@ function AddedPopup() {
   if (!added) return null
   const perfume = added.kind === 'perfume' ? catalog.perfumes.find((p) => p.id === added.modelId) : null
   const model = perfume ? null : catalog.models.find((m) => m.id === added.modelId)
-  const variant = added.variantId ? model?.variants?.find((v) => v.id === added.variantId) : null
-  const image = perfume?.images[0] ?? stillImages(variant?.images ?? [])[0] ?? stillImages(model?.images ?? [])[0] ?? null
+  const variant = added.variantId ? (perfume ?? model)?.variants?.find((v) => v.id === added.variantId) : null
+  const image = stillImages(variant?.images ?? [])[0] ?? perfume?.images[0] ?? stillImages(model?.images ?? [])[0] ?? null
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
   return (
     <section
@@ -440,7 +440,10 @@ export default function Cart() {
     if (line.kind === 'perfume') {
       const perfume = catalog.perfumes.find((p) => p.id === line.modelId)
       const codes = perfume?.code ? [perfume.code] : []
-      return { line, name: perfume?.name, variant: null, codes, image: perfume?.images[0] ?? null, available: perfume?.availability === 'buy', price: perfume?.priceCents ?? 0 }
+      const variant = line.variantId === null && perfume?.variants?.length === 1
+        ? perfume.variants[0] : perfume?.variants?.find(v => v.id === line.variantId)
+      const available = perfume?.availability === 'buy' && (!!variant || (!perfume.variants?.length && line.variantId === null))
+      return { line, name: perfume?.name, variant, codes, image: variant?.images[0] ?? perfume?.images[0] ?? null, available, price: perfume?.priceCents ?? 0 }
     }
     const model = catalog.models.find((m) => m.id === line.modelId)
     const variant = line.variantId ? model?.variants?.find((v) => v.id === line.variantId) : null
@@ -738,7 +741,8 @@ export default function Cart() {
             <h3 id="cart-perfumes-title" className="text-h3">{t('Un profumo da abbinare al tuo orologio')}</h3>
             <ul className="mt-4 divide-y divide-line">
               {suggestedPerfumes.map(perfume => {
-                const image = perfume.images[0]
+                const bottle = perfume.variants?.[0]
+                const image = bottle?.images[0] ?? perfume.images[0]
                 const added = perfumeFeedback.includes(perfume.id)
                 return (
                   <li
@@ -759,7 +763,7 @@ export default function Cart() {
                   >
                     {image && <Picture src={image.src} alt="" sizes="64px" pictureClassName="block w-16 shrink-0" className="aspect-square w-full object-contain" />}
                     <div className="min-w-0 flex-1">
-                      <h4 className="font-serif text-xl">{perfume.name}</h4>
+                      <h4 className="font-serif text-xl">{perfume.name}{bottle && ` · ${bottle.label}`}</h4>
                       {perfume.line && <p className="text-small text-muted">{perfume.line}</p>}
                       <p className="mt-1 text-small">{euro(perfume.priceCents ?? 0)}</p>
                     </div>

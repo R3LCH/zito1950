@@ -436,7 +436,7 @@ test('legacy catalog migrates buyEnabled, limited editions and default hero once
   const { admin, buyer, application, dir, env } = await fixture(t, true, legacyBody)
   const catalog = (await admin.request('/catalog')).body
   const n7 = catalog.models.find((m) => m.id === 'n7')
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(Object.hasOwn(catalog, 'perfume'), false)
   assert.deepEqual(catalog.perfumes.map((p) => p.id), ['n7-oud', 'tesoro-di-alarico'])
   assert.deepEqual(catalog.featured, [])
@@ -647,7 +647,7 @@ test('version-2 catalog migrates sold models to out-of-stock once', async (t) =>
   }
   const { admin, dir, env } = await fixture(t, false, legacyBody)
   const catalog = (await admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 9)
   assert.equal(catalog.models.find((m) => m.id === 'takimo').availability, 'out-of-stock')
   assert.equal(catalog.models.find((m) => m.id === 'n7').availability, 'buy')
@@ -1025,7 +1025,7 @@ test('version-3 catalog turns the single perfume into a list once, and a removed
   })
   const kept = await fixture(t, false, v3({ ...profumo, name: 'Oud del titolare', priceCents: 15000 }))
   const catalog = (await kept.admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 8)
   assert.equal(Object.hasOwn(catalog, 'perfume'), false)
   assert.deepEqual(catalog.perfumes.map((p) => [p.id, p.name, p.priceCents]), [
@@ -1061,6 +1061,46 @@ const savePerfume = async (admin, perfumeId, changes) => {
 }
 const perfumeLine = (modelId, quantity = 1) => ({ kind: 'perfume', modelId, variantId: null, quantity })
 
+test('legacy Oud bottles receive distinct finishes once without changing their photos', async t => {
+  const { profumo } = await import('../src/data/content.ts')
+  const oud = { ...profumo, variants: undefined, priceCents: 12000 }
+  const gold = { ...oud, id: 'oud-n-7-200ml-limited-edition', images: oud.images.slice(1) }
+  const { admin, env, dir } = await fixture(t, false, {
+    catalogVersion: 11, localizationVersion: 1, perfumes: [oud, gold], models: [], photos: [], siteImages: [], featured: [], imageOverrides: {},
+  })
+  const { perfumes } = (await admin.request('/catalog')).body
+  assert.deepEqual(perfumes.map(p => p.variants[0].label), ['Trasparente', 'Oro'])
+  assert.deepEqual(perfumes[1].images, gold.images)
+  assert.equal((await savePerfume(admin, gold.id, { variants: [] })).status, 200)
+  const reopened = createApp({ env, dataDir: dir })
+  t.after(() => reopened.close())
+  const saved = JSON.parse(reopened.db.prepare('SELECT body FROM catalog').get().body)
+  assert.deepEqual(saved.perfumes[1].variants, [])
+})
+
+test('bottle colors stay distinct at checkout and removed choices cannot silently change', async t => {
+  const { admin, buyer } = await fixture(t, true)
+  const [oud, other] = (await admin.request('/catalog')).body.perfumes
+  const clear = oud.variants[0]
+  const blue = { id: 'blue', label: 'Blu', swatch: ['#0000ff', '#ffffff'], images: other.images }
+  const save = variants => savePerfume(admin, oud.id, { variants, availability: 'buy' })
+  const order = (...ids) => buyer.request('/payments/orders', 'POST', {
+    items: ids.map(variantId => ({ ...perfumeLine(oud.id), variantId })), requestId: randomUUID(),
+  })
+  assert.equal((await save([blue, blue])).status, 400)
+  assert.equal((await save([clear, blue])).status, 200)
+  assert.equal((await order(null)).status, 409)
+  const purchased = await order(clear.id, blue.id)
+  assert.equal(purchased.status, 200)
+  await buyer.request(`/payments/orders/${purchased.body.id}/capture`, 'POST', {})
+  assert.equal((await save([clear])).status, 200)
+  assert.equal((await order(blue.id)).status, 409)
+  const [snapshot] = (await admin.request('/admin/orders')).body
+  assert.deepEqual(snapshot.items.map(i => [i.name, i.image.src]), [
+    [oud.name + ' · Trasparente', oud.images[0].src], [oud.name + ' · Blu', other.images[0].src],
+  ])
+})
+
 test('a perfume set to buy is sold at the server price and needs no certificate', async (t) => {
   const { admin, buyer, enable, seen } = await fixture(t, true)
   const saved = await savePerfume(admin, 'tesoro-di-alarico', { availability: 'buy', priceCents: 13500, code: 'ZPR09' })
@@ -1079,7 +1119,7 @@ test('a perfume set to buy is sold at the server price and needs no certificate'
     row.items.map((i) => [i.kind, i.modelId, i.name, i.priceCents, i.codes]),
     [['perfume', 'tesoro-di-alarico', 'Tesoro di Alarico', 13500, ['ZPR09']]],
   )
-  // A perfume never takes a variant.
+  // Unknown bottle colors must not be accepted.
   const variant = await buyer.request('/payments/orders', 'POST', {
     items: [{ ...perfumeLine('tesoro-di-alarico'), variantId: 'blu' }],
     requestId: randomUUID(),
@@ -1165,7 +1205,7 @@ test('version-5 catalog adds Tesoro di Alarico once, defaults perfume availabili
   const legacyOud = { ...profumo, priceCents: 12000 }
   const migrated = await fixture(t, false, v5([legacyOud]))
   const catalog = (await migrated.admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 6)
   assert.deepEqual(catalog.perfumes.map((p) => [p.id, p.availability, p.priceCents]), [
     [profumo.id, 'no-buy', 12000],
@@ -1224,7 +1264,7 @@ test('version-6 catalog swaps the old N°7 Oud photo for the new one once, keepi
   })
   const migrated = await fixture(t, false, v6({}))
   const catalog = (await migrated.admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 5)
   const oud = catalog.perfumes.find((p) => p.id === profumo.id)
   assert.deepEqual(oud.images.map((im) => im.src), [newSrc, journal.src])
@@ -1238,7 +1278,7 @@ test('version-6 catalog swaps the old N°7 Oud photo for the new one once, keepi
   const reopenedBody = reopened.db.prepare('SELECT revision, body FROM catalog').get()
   reopened.close()
   assert.equal(reopenedBody.revision, 5)
-  assert.equal(JSON.parse(reopenedBody.body).catalogVersion, 11)
+  assert.equal(JSON.parse(reopenedBody.body).catalogVersion, 12)
   // The owner's replacement of the old slot moves to the new slot.
   const replaced = await fixture(t, false, v6({ [oldSrc]: { src: upload, alt: 'Flacone caricato' } }))
   const owned = (await replaced.admin.request('/catalog')).body
@@ -1276,7 +1316,7 @@ test('version-7 catalog gives every watch a line once: seed watches by id, owner
   assert.ok(v7.models.every((m) => !Object.hasOwn(m, 'gender')))
   const migrated = await fixture(t, false, v7)
   const catalog = (await migrated.admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 4)
   const gender = (id) => catalog.models.find((m) => m.id === id).gender
   assert.equal(gender('n9'), 'donna')
@@ -1288,7 +1328,7 @@ test('version-7 catalog gives every watch a line once: seed watches by id, owner
   const reopenedBody = reopened.db.prepare('SELECT revision, body FROM catalog').get()
   reopened.close()
   assert.equal(reopenedBody.revision, 4)
-  assert.equal(JSON.parse(reopenedBody.body).catalogVersion, 11)
+  assert.equal(JSON.parse(reopenedBody.body).catalogVersion, 12)
 })
 
 test('version-8 engraving migration seeds missing flags once without overwriting owner choices', async (t) => {
@@ -1309,7 +1349,7 @@ test('version-8 engraving migration seeds missing flags once without overwriting
   v8.models.find((m) => m.id === 'takimo').engravable = true
   const migrated = await fixture(t, false, v8)
   const catalog = (await migrated.admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 3)
   for (const model of models.filter((m) => m.id !== 'n7' && m.id !== 'takimo'))
     assert.equal(catalog.models.find((m) => m.id === model.id).engravable, model.engravable)
@@ -1341,7 +1381,7 @@ test('version-11 migration frees the main photo from Tutus ab uno once, and repl
   }
   const migrated = await fixture(t, false, v10)
   const catalog = (await migrated.admin.request('/catalog')).body
-  assert.equal(catalog.catalogVersion, 11)
+  assert.equal(catalog.catalogVersion, 12)
   assert.equal(catalog.revision, 2)
   assert.equal(catalog.hero.src, owner.src)
   assert.deepEqual(catalog.siteImages.map((s) => s.src), [storia.image.src, 'img/storia/perche-zito.jpg'])

@@ -809,6 +809,10 @@ export const profumiSection: ProfumiSection = {
 
 export const profumo: Profumo = {
   id: 'n7-oud',
+  variants: [{
+    id: 'clear', label: 'Trasparente', swatch: ['#f3edcf'], images: [],
+    translations: { en: { label: 'Clear' }, de: { label: 'Transparent' }, ru: { label: 'Прозрачный' }, uk: { label: 'Прозорий' }, pl: { label: 'Przezroczysty' } },
+  }],
   eyebrow: 'Profumi',
   code: 'ZPR07',
   name: 'N°7 Oud',

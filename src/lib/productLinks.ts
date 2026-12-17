@@ -5,7 +5,7 @@ export type ProductKind = 'model' | 'perfume'
 /** IDs, not names or catalogue positions: renaming and admin additions keep links stable. */
 export function productHref(kind: ProductKind, id: string, locale: string, variantId?: string) {
   const query = new URLSearchParams({ product: `${kind}:${id}`, lang: locale })
-  if (kind === 'model' && variantId) query.set('variant', variantId)
+  if (variantId) query.set('variant', variantId)
   return `${asset('')}?${query}`
 }
 

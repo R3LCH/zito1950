@@ -31,7 +31,7 @@ export interface CartLine {
   kind?: 'model' | 'perfume'
   /** Watch model id, or the perfume id when kind is 'perfume'. */
   modelId: string
-  /** Always null for perfumes. */
+  /** Stable watch finish or bottle color; null when unconfigured. */
   variantId: string | null
   quantity: number
   /** Stable per-line id, so differently personalized lines of one product coexist; assigned when missing. */
@@ -111,7 +111,7 @@ interface ShopState {
   cart: CartLine[]
   setCart: (cart: CartLine[]) => void
   add: (model: Model, variant: number) => void
-  addPerfume: (perfume: Profumo) => void
+  addPerfume: (perfume: Profumo, variantId?: string) => void
   cartOpen: boolean
   setCartOpen: (open: boolean) => void
   /** The product just added on a phone, shown in the "Aggiunto al carrello" popup; null when it is closed. */
@@ -232,9 +232,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     if ((model.variants?.length && !selected) || availabilityOf(model, selected) !== 'buy' || error) return
     addLine({ modelId: model.id, variantId: selected?.id ?? null, quantity: 1 })
   }
-  const addPerfume = (perfume: Profumo) => {
+  const addPerfume = (perfume: Profumo, variantId = perfume.variants?.[0]?.id) => {
     if (perfume.availability !== 'buy' || error) return
-    addLine({ kind: 'perfume', modelId: perfume.id, variantId: null, quantity: 1 })
+    addLine({ kind: 'perfume', modelId: perfume.id, variantId: variantId ?? null, quantity: 1 })
   }
   return (
     <Context.Provider value={{ catalog, localizedCatalog, setCatalog, cart, setCart, add, addPerfume, cartOpen, setCartOpen, added, setAdded, viewing, setViewing, error, reload, loaded }}>

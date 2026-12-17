@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { AVAILABILITIES, DEFAULT_EMAIL_TEMPLATES, FULFILLMENT_LABELS, FULFILLMENT_STATUSES, GENDERS, PERFUME_AVAILABILITIES, type Availability, type CertificateHolder, type EmailTemplate, type EmailTemplates, type FulfillmentStatus, type Gender, type Img, type Model, type OrderItemView, type PerfumeAvailability, type Profumo, type PublicOrder, type Variant, type TextTranslation } from '../data/types'
+import { AVAILABILITIES, DEFAULT_EMAIL_TEMPLATES, FULFILLMENT_LABELS, FULFILLMENT_STATUSES, GENDERS, PERFUME_AVAILABILITIES, type Availability, type BottleVariant, type CertificateHolder, type EmailTemplate, type EmailTemplates, type FulfillmentStatus, type Gender, type Img, type Model, type OrderItemView, type PerfumeAvailability, type Profumo, type PublicOrder, type Variant, type TextTranslation } from '../data/types'
 import { renderCustomerEmail } from '../lib/orderEmail'
 import { api, euro, getSession, STATIC_PREVIEW, useShop, type Catalog } from '../lib/shop'
 import { officina, perche, profumo as originalPerfume, storia, territorio } from '../data/content'
@@ -63,7 +63,7 @@ function withModelText(d: Model, locale: Locale, patch: TextTranslation): Model 
   return { ...d, ...(patch.description !== undefined ? { description: patch.description } : {}), ...(patch.specs !== undefined ? { specs: patch.specs } : {}), ...(patch.quoteText !== undefined ? { quote: { ...d.quote, text: patch.quoteText } } : {}) }
 }
 const variantText = (v: Variant, locale: Locale): TextTranslation => (locale === 'it' ? { label: v.label, specs: v.specs } : v.translations?.[locale] ?? {})
-const withVariantText = (v: Variant, locale: Locale, patch: Pick<TextTranslation, 'label' | 'specs'>): Variant => (locale === 'it' ? { ...v, ...patch } : { ...v, translations: { ...v.translations, [locale]: { ...v.translations?.[locale], ...patch } } })
+const withVariantText = <V extends BottleVariant,>(v: V, locale: Locale, patch: Pick<TextTranslation, 'label' | 'specs'>): V => (locale === 'it' ? { ...v, ...patch } : { ...v, translations: { ...v.translations, [locale]: { ...v.translations?.[locale], ...patch } } })
 const perfumeText = (d: Profumo, locale: Locale): TextTranslation => (locale === 'it' ? { paragraphs: d.paragraphs, specs: d.specs, quoteText: d.quote.text } : d.translations?.[locale] ?? {})
 function withPerfumeText(d: Profumo, locale: Locale, patch: TextTranslation): Profumo {
   if (locale !== 'it') return { ...d, translations: { ...d.translations, [locale]: { ...d.translations?.[locale], ...patch } } }
@@ -734,37 +734,7 @@ function ProductEditor({
                     }
                   />
                 </label>
-                <label className="shop-label">
-                  {t("Colore")}
-                  <input
-                    className="shop-input w-full"
-                    type="color"
-                    value={v.swatch[0]}
-                    onChange={(e) => setVariant(index, { swatch: [e.target.value, ...v.swatch.slice(1)] })}
-                  />
-                </label>
-                <label className="flex min-h-11 items-center gap-3 text-small">
-                  <input
-                    type="checkbox"
-                    name={`two-colours-${v.id}`}
-                    className="accent-ink"
-                    checked={v.swatch.length === 2}
-                    onChange={(e) => setVariant(index, { swatch: e.target.checked ? [v.swatch[0], v.swatch[0]] : [v.swatch[0]] })}
-                  />
-                  {t("Due colori")}
-                </label>
-                {v.swatch.length === 2 && (
-                  <label className="shop-label">
-                    {t("Secondo colore")}
-                    <input
-                      type="color"
-                      name={`second-colour-${v.id}`}
-                      className="shop-input w-full"
-                      value={v.swatch[1]}
-                      onChange={(e) => setVariant(index, { swatch: [v.swatch[0], e.target.value] })}
-                    />
-                  </label>
-                )}
+                <ColorFields v={v} onChange={swatch => setVariant(index, { swatch })} />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="shop-label">
@@ -915,6 +885,48 @@ function FeaturedEditor({
     </form>
   )
 }
+function ColorFields({ v, onChange }: { v: BottleVariant; onChange: (swatch: string[]) => void }) {
+  return (
+    <>
+      <label className="shop-label">
+        {t("Colore")}
+        <input
+          className="shop-input w-full"
+          type="color"
+          value={v.swatch[0]}
+          onChange={(e) => onChange([e.target.value, ...v.swatch.slice(1)])}
+        />
+      </label>
+      <label className="flex min-h-11 items-center gap-3 text-small">
+        <input
+          type="checkbox"
+          name={`two-colours-${v.id}`}
+          className="accent-ink"
+          checked={v.swatch.length === 2}
+          onChange={(e) => onChange(e.target.checked ? [v.swatch[0], v.swatch[0]] : [v.swatch[0]])}
+        />
+        {t("Due colori")}
+      </label>
+      {v.swatch.length === 2 && (
+        <label className="shop-label">
+          {t("Secondo colore")}
+          <input
+            type="color"
+            name={`second-colour-${v.id}`}
+            className="shop-input w-full"
+            value={v.swatch[1]}
+            onChange={(e) => onChange([v.swatch[0], e.target.value])}
+          />
+        </label>
+      )}
+    </>
+  )
+}
+
+function perfumePhotos(p: Profumo) {
+  return [...p.images, ...(p.variants ?? []).flatMap(v => v.images)]
+}
+
 function PerfumeEditor({
   product,
   isNew,
@@ -940,6 +952,15 @@ function PerfumeEditor({
   })
   // Selling needs a real price; the server rejects the same case.
   const priceMissing = draft.availability === 'buy' && !((draft.priceCents ?? 0) > 0)
+  const updateBottle = (id: string, update: (v: BottleVariant) => BottleVariant) =>
+    setDraft(d => ({ ...d, variants: d.variants?.map(v => v.id === id ? update(v) : v) }))
+  const bottleField = (v: BottleVariant): TranslatableField => ({
+    read: locale => locale === 'it' ? v.label : v.translations?.[locale]?.label,
+    fill: (locale, value, overwrite) => updateBottle(v.id, current => {
+      const existing = locale === 'it' ? current.label : current.translations?.[locale]?.label
+      return overwrite || isBlank(existing) ? withVariantText(current, locale, textPatch('label', value)) : current
+    }),
+  })
   const [language, setLanguage] = useState<Locale>('it')
   const { status: translationStatus, busy: translating, translate } = useAutoTranslate()
   const text = perfumeText(draft, language)
@@ -1040,6 +1061,36 @@ function PerfumeEditor({
           </Field>
         </div>
         <PhotoEditor language={language} images={draft.images} library={library} onUpload={onUpload} translate={translate} translating={translating} onChange={(update) => setDraft(d => ({ ...d, images: update(d.images) }))} />
+        <div className="space-y-6 border-t border-line pt-6">
+          <h3 className="text-h3">{t('Varianti / colori')}</h3>
+          {draft.variants?.map(v => (
+            <section key={v.id} className="space-y-4 border border-line p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label={t("Nome variante")} busy={translating} onTranslate={() => translate(language, bottleField(v))}>
+                  {id => <input
+                    id={id}
+                    className="shop-input"
+                    required={language === 'it'}
+                    value={language === 'it' ? v.label : v.translations?.[language]?.label ?? ''}
+                    onChange={(e) => updateBottle(v.id, item => withVariantText(item, language, { label: e.target.value }))}
+                  />}
+                </Field>
+                <ColorFields v={v} onChange={swatch => updateBottle(v.id, item => ({ ...item, swatch }))} />
+              </div>
+              <PhotoEditor language={language} images={v.images} library={library} onUpload={onUpload} translate={translate} translating={translating}
+                onChange={update => updateBottle(v.id, item => ({ ...item, images: update(item.images) }))} />
+              <button type="button" className="underline text-small" onClick={() => setDraft(d => ({ ...d, variants: d.variants?.filter(item => item.id !== v.id) }))}>
+                {t('Elimina variante')}
+              </button>
+            </section>
+          ))}
+          <button type="button" className="btn" disabled={(draft.variants?.length ?? 0) >= 20} onClick={() => {
+            const bottle = { id: crypto.randomUUID(), label: 'Nuova variante', swatch: ['#141414'], images: [] }
+            setDraft(d => ({ ...d, variants: [...(d.variants ?? []), bottle] }))
+          }}>
+            {t('Aggiungi variante')}
+          </button>
+        </div>
         <div className="flex gap-5">
           <button className="btn" type="submit" disabled={STATIC_PREVIEW}>
             {t("Salva profumo")}
@@ -1267,7 +1318,7 @@ export default function Admin() {
       [
         ...catalog.photos,
         ...catalog.siteImages,
-        ...catalog.perfumes.flatMap((p) => p.images),
+        ...catalog.perfumes.flatMap(perfumePhotos),
         ...catalog.models.flatMap((m) => [...m.images, ...(m.variants ?? []).flatMap((v) => v.images)]).filter((im) => !isVideo(im.src)),
       ].map((im) => [im.src, im]),
     ).values(),
@@ -1291,7 +1342,7 @@ export default function Admin() {
       entries: heroGroup([
         catalog.hero,
         ...catalog.siteImages,
-        ...catalog.perfumes.flatMap((p) => p.images),
+        ...catalog.perfumes.flatMap(perfumePhotos),
       ].map((image) => ({ image, label: photoLabel(image) }))),
     },
     { label: 'Libreria', entries: heroGroup(catalog.photos.map((image) => ({ image, label: photoLabel(image) }))) },
@@ -1356,7 +1407,7 @@ export default function Admin() {
     m.images.forEach((image) => !isVideo(image.src) && use(image, m.name))
     m.variants?.forEach((v) => v.images.forEach((image) => !isVideo(image.src) && use(image, `${m.name} · ${v.label}`)))
   })
-  catalog.perfumes.forEach((p) => p.images.forEach((image) => use(image, p.name)))
+  catalog.perfumes.forEach((p) => perfumePhotos(p).forEach((image) => use(image, p.name)))
   const photoNeedle = photoQuery.trim().toLowerCase()
   const shownInUse = [...inUse.values()].filter(({ image, places }) =>
     !photoNeedle || [photoLabel(image), image.src, ...places].join(' ').toLowerCase().includes(photoNeedle))
